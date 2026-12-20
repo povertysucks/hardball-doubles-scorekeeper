@@ -227,6 +227,7 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
 @media (orientation:portrait) and (max-height:650px){
  .court-overlay .person{grid-template-columns:minmax(0,1fr) 19px}
 }
+.undo-glyph{width:66%;height:66%;display:block;pointer-events:none}
 </style>
 </head>
 <body>
@@ -253,7 +254,7 @@ function person(side,wall,service){
   const active=service?.team===side&&service.server===i;
   return `<button type="button" class="person ${side} ${active?'active':''}" data-do="server-${side}-${i}" aria-label="${active?'Current server: ':'Change server to '}${esc(teams[side][i])}" ${active?'disabled':''}><span class="name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?'<span class="hardball-icon"></span>':''}</span></button>`;
 }
-function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><span aria-hidden="true">↶</span></button>`;}
+function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><svg class="undo-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v5h5"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/></svg></button>`;}
 function renderSetup(){
   document.querySelector('#game').textContent='Game '+(match.results.length+1)+' setup';
   document.querySelector('#games').textContent='Games '+match.gamesWon.home+'–'+match.gamesWon.away;
