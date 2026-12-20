@@ -59,6 +59,8 @@ UAT announcement order: only the currently highlighted next-service quarter circ
 
 UAT team-column revision: user superseded the earlier receiving-wall columns. Player cards in the court are now grouped by team, Away on the left and Home on the right, with the right-wall player above the left-wall player in each column. User explicitly approved matching scoring pads (Away left, Home right), fixed regardless of serving team. Game setup, wall assignment and scoring engine unchanged. All 14 engine tests and simulated checks for default/swapped wall assignments, score pad order, side-out and undo passed. Device visual review pending.
 
+UAT proportions: simplified the outer court panel, enlarged the player cards and score digits, tightened spacings, made the announcement a distinct compact band, adjusted the court service-area proportion to 40%, and placed header and correction controls on one row on wide landscape displays. Added a small schematic blue hardball with a red dot next to the game header. Layout remains responsive, team columns/pads fixed, and scoring logic unchanged. Source syntax and header IDs checked; 14 engine tests passed. Actual iPad/small-phone viewport verification pending.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
