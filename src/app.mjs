@@ -1,18 +1,18 @@
-import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox,correctService,undoPoint} from './scoring.mjs';
+import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox,correctServiceBeforeRally,undoPoint} from './scoring.mjs?v=5';
 const KEY='hardball-doubles-scorekeeper-v1';
 const sides=['home','away'];
 const visualOrder=['away','home'];
-const emptyNames=()=>({home:'Home',away:'Away'});
+const emptyNames=()=>({home:'',away:''});
+const defaultNames=()=>({home:'Home',away:'Away'});
 const emptyPlayers=()=>({home:['',''],away:['','']});
-const normalizeNames=names=>Object.fromEntries(sides.map(side=>[side,typeof names?.[side]==='string'&&names[side].trim()?names[side].trim():emptyNames()[side]]));
+const normalizeNames=names=>Object.fromEntries(sides.map(side=>[side,typeof names?.[side]==='string'&&names[side].trim()?names[side].trim():defaultNames()[side]]));
 let teams=emptyPlayers();
 let teamNames=emptyNames();
 let match=null;
 let archive=[];
 let screen='match';
 let setup=null;
-const firstEdited=new Set();
-let boxEdited=false;
+let openingEdited=false;
 const board=document.querySelector('#board');
 const notice=document.querySelector('#notice');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,21 +40,30 @@ function restore(){
     if(!Array.isArray(saved.archive)||!('match' in saved))throw new Error('Invalid saved data');
     archive=saved.archive;
     match=saved.match;
-    teamNames=normalizeNames(saved.teamNames);
+    teamNames=match?normalizeNames(saved.teamNames):emptyNames();
     if(match)teams=structuredClone(match.teams);
     if(match&&getService(match)?.box===null){defaultPendingBox();persist();}
   }catch{inform('Saved data could not be read on this device.');}
 }
-function syncStartingBox(){if(!setup.openingTeam||boxEdited)return;const a=setup.assignments[setup.openingTeam];setup.box=a.firstServer===a.leftReceiver?'left':'right';}
+function syncStartingBox(){
+  if(!setup.openingTeam){setup.box=null;return;}
+  const a=setup.assignments[setup.openingTeam];
+  setup.box=a.firstServer===a.leftReceiver?'left':'right';
+}
 function beginSetup(){
-  setup=match?gameDefaults(match):{openingTeam:null,box:null,assignments:{home:{firstServer:1,leftReceiver:0},away:{firstServer:1,leftReceiver:0}}};
-  screen='match';firstEdited.clear();boxEdited=false;
-  for(const side of sides)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;
+  if(!match){render();return;}
+  setup=gameDefaults(match);
+  screen='match';openingEdited=false;
+  for(const side of sides){
+    // New matches place the first-entered player on the right by default.
+    if(match.status==='setup')setup.assignments[side].leftReceiver=1;
+    setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;
+  }
   syncStartingBox();render();
 }
 function startNewMatch(){
   if(match?.status==='complete')archive.unshift({match,teamNames:{...teamNames},date:new Date().toISOString()});
-  match=null;teams=emptyPlayers();teamNames=emptyNames();setup=null;screen='match';persist();beginSetup();
+  match=null;teams=emptyPlayers();teamNames=emptyNames();setup=null;screen='match';persist();render();editTeams();
 }
 function newMatch(){
   if(match&&match.status!=='complete'){
@@ -69,68 +78,44 @@ function person(side,wall,service){
 }
 function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><svg class="undo-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v5h5"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/></svg></button>`;}
 
-function canStart(){return !!(setup?.openingTeam&&setup?.box&&sides.every(side=>teams[side].every(name=>name.trim())));}
-function refreshSetupNames(){
-  if(!setup)return;
-  for(const side of sides){
-    const label=document.querySelector(`[data-opening-label="${side}"]`);
-    if(label)label.textContent=teamNames[side];
-    const openingPlayer=document.querySelector(`[data-opening-player="${side}"]`);
-    if(openingPlayer)openingPlayer.textContent=teams[side][setup.assignments[side].firstServer]||'Enter player name';
-    for(let i=0;i<2;i++){
-      const label=document.querySelector(`[data-first-label="${side}-${i}"]`);
-      if(label)label.textContent=teams[side][i]||'Enter player name';
-    }
-  }
-  const button=document.querySelector('[data-do="start-game"]');
-  if(button)button.disabled=!canStart();
+function canStart(){return !!(match&&setup?.openingTeam&&setup?.box);}
+function renderNewMatch(){
+  document.querySelector('#game').textContent='New match';
+  document.querySelector('#games').textContent='';
+  board.innerHTML='<section class="setup-panel new-match-panel"><button class="primary setup-submit" data-do="teams">Enter teams</button></section>';
 }
 function renderSetup(){
-  document.querySelector('#game').textContent='Game '+((match?.results.length||0)+1)+' setup';
-  document.querySelector('#games').textContent='Games '+(match?.gamesWon.away||0)+'–'+(match?.gamesWon.home||0);
-  const visualOrder=['away','home'];
+  document.querySelector('#game').textContent='Game '+(match.results.length+1)+' setup';
+  document.querySelector('#games').textContent='Games '+match.gamesWon.away+'–'+match.gamesWon.home;
   const teamPanel=side=>{
-    const a=setup.assignments[side], left=a.leftReceiver, right=1-left;
-    const playerRow=(wall,i)=>`<div class="setup-player-row"><span class="wall">${wall}</span>${(!match||match.status==='setup')? `<input class="setup-player-input ${side}" data-player-side="${side}" data-player-index="${i}" value="${esc(teams[side][i])}" maxlength="40" aria-label="${side==='home'?'Home':'Away'} ${wall.toLowerCase()}-wall player" placeholder="Player name" autocomplete="off">`:`<div class="setup-player-name ${side}">${esc(teams[side][i])}</div>`}</div>`;
-    return `<section class="setup-team ${side}"><label class="setup-team-name-label">${side==='home'?'Home':'Away'} team</label><div class="setup-team-heading"><input class="setup-team-input" data-team-name="${side}" value="${esc(teamNames[side])}" maxlength="32" aria-label="${side==='home'?'Home':'Away'} team name" placeholder="${side==='home'?'Home':'Away'}" autocomplete="off"><button type="button" class="swap-icon" data-do="swap-${side}" aria-label="Swap ${side} players' walls" title="Swap walls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v16m-4-4 4 4 4-4M16 21V5m-4 4 4-4 4 4"/></svg></button></div><div class="setup-player-list">${playerRow('Right',right)}${playerRow('Left',left)}</div></section>`;
-  };
-  const firstChoices=side=>{
     const a=setup.assignments[side],left=a.leftReceiver,right=1-left;
-    return `<div class="setup-first">${[right,left].map(i=>`<button data-do="first-${side}-${i}" class="${a.firstServer===i?'chosen':''}" aria-pressed="${a.firstServer===i}"><span data-first-label="${side}-${i}">${esc(teams[side][i])||'Enter player name'}</span>${a.firstServer===i?' ✓':''}</button>`).join('')}</div>`;
+    const player=(wall,i)=>{
+      const active=setup.openingTeam===side&&a.firstServer===i;
+      const muted=!!setup.openingTeam&&!active;
+      return `<button type="button" class="setup-server ${side}${active?' selected':muted?' muted-player':''}" data-do="opening-player-${side}-${i}" aria-pressed="${active}" aria-label="${esc(teams[side][i])}, ${wall==='RW'?'right-wall':'left-wall'} player"><span class="setup-wall">${wall}</span><span class="setup-server-name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?'<span class="hardball-icon"></span>':''}</span></button>`;
+    };
+    return `<section class="game-setup-team ${side}"><h2 title="${esc(teamNames[side])}">${esc(teamNames[side])}</h2>${player('RW',right)}<div class="setup-swap-row"><button type="button" class="setup-swap" data-do="swap-${side}" aria-label="Swap ${esc(teamNames[side])} players’ walls" title="Swap walls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v16m-4-4 4 4 4-4M16 21V5m-4 4 4-4 4 4"/></svg></button></div>${player('LW',left)}</section>`;
   };
-  const opening=setup.openingTeam;
-  const receiving=opening==='home'?'away':'home';
-  board.innerHTML=`<section class="setup-panel setup-compact">${match?.history.length?`<div class="setup-undo-row">${undoControl("setup-undo")}</div>`:''}${visualOrder.map(teamPanel).join('')}<section class="opening setup-opening"><div class="opening-question"><h2>Who serves first?</h2><div class="opening-row">${visualOrder.map(side=>`<button data-do="opening-${side}" class="opening-option ${side} ${opening===side?'chosen':''}" aria-pressed="${opening===side}"><strong data-opening-label="${side}">${esc(teamNames[side])}</strong><span data-opening-player="${side}">${esc(teams[side][setup.assignments[side].firstServer])||'Enter player name'}</span></button>`).join('')}</div></div>${opening?`<div class="opening-controls"><div><span class="label">Opening server</span>${firstChoices(opening)}</div><div><span class="label">Starting box</span><div class="setup-boxes">${['left','right'].map(box=>`<button data-do="startbox-${box}" class="${setup.box===box?'chosen':''}" aria-pressed="${setup.box===box}">${box==='left'?'Left':'Right'}</button>`).join('')}</div></div></div><details class="optional-order" ${firstEdited.has(receiving)?'open':''}><summary>Receiving team's first server (optional)</summary>${firstChoices(receiving)}</details>`:''}</section><button class="setup-submit" data-do="start-game" ${canStart()?'':'disabled'}>Start game</button></section>`;
+  board.innerHTML=`<section class="game-setup" aria-label="Game setup">${match.history.length?`<div class="setup-undo-row">${undoControl("setup-undo")}</div>`:''}<div class="game-setup-teams">${visualOrder.map(teamPanel).join('')}</div><p class="setup-hint">Tap the opening server.</p><button class="setup-submit" data-do="start-game" ${canStart()?'':'disabled'}>Start game</button></section>`;
 }
-function selectOpening(side){
-  if(setup.openingTeam===side)return;
-  setup.openingTeam=side;boxEdited=false;syncStartingBox();
+function selectOpeningPlayer(side,index){
+  setup.openingTeam=side;
+  openingEdited=true;
+  for(const s of sides)setup.assignments[s].firstServer=s===side?index:1-setup.assignments[s].leftReceiver;
+  syncStartingBox();
 }
-document.addEventListener('input',e=>{
-  if(!setup)return;
-  const field=e.target;
-  if(field.dataset.teamName){
-    const side=field.dataset.teamName;
-    teamNames[side]=field.value.trim()||(side==='home'?'Home':'Away');
-    refreshSetupNames();
-    if(match)persist();
-  }else if(field.dataset.playerSide&&(!match||match.status==='setup')){
-    teams[field.dataset.playerSide][Number(field.dataset.playerIndex)]=field.value.trim();
-    refreshSetupNames();
-  }
-});
 function resultTable(m,names){
   if(!m.results.length)return '<p class="results-muted">No completed games yet.</p>';
-  return `<table class="result-table" aria-label="Completed game scores"><thead><tr><th>Game</th>${visualOrder.map(s=>`<th>${esc(names[s])}</th>`).join('')}</tr></thead><tbody>${m.results.map(r=>`<tr><td>${r.number}</td>${visualOrder.map(s=>`<td class="${r.winner===s?'winner-score':''}">${r.score[s]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<table class="result-table scoreboard-table" aria-label="Completed game scores"><thead><tr><th scope="col">Team</th>${m.results.map(r=>`<th scope="col">G${r.number}</th>`).join('')}<th scope="col">Wins</th></tr></thead><tbody>${visualOrder.map(s=>`<tr class="${s}"><th scope="row">${esc(names[s])}</th>${m.results.map(r=>`<td class="${r.winner===s?'winner-score':''}">${r.score[s]}</td>`).join('')}<td class="games-won">${m.gamesWon[s]}</td></tr>`).join('')}</tbody></table>`;
 }
 function resultTeams(m,names){
   return `<div class="result-teams">${visualOrder.map(s=>`<div class="result-team ${s}"><strong>${esc(names[s])}</strong><span>${m.teams[s].map(esc).join(' / ')}</span></div>`).join('')}</div>`;
 }
 function renderResults(m,names,archived=false){
-  const complete=m.status==='complete',winner=complete?m.winner:m.results.at(-1)?.winner;
+  const complete=m.status==='complete';
   document.querySelector('#game').textContent=archived?'Match result':complete?'Match complete':'Game '+m.game.number+' complete';
-  document.querySelector('#games').textContent='Games '+m.gamesWon.away+'–'+m.gamesWon.home;
-  board.innerHTML=`<section class="results-panel" aria-label="Match results"><div class="result-card"><h1>${esc(names[winner]||'')} win${complete?' the match':' game '+m.game.number}</h1>${resultTeams(m,names)}${resultTable(m,names)}</div>${complete?'<p class="results-muted">Use the game scores to enter the result in Club Locker.</p>':''}<div class="result-actions">${archived?'<button class="primary" data-do="matches">Back to matches</button>':`${undoControl("result-undo")}<button class="primary" data-do="${complete?'new-match':'setup-next'}">${complete?'New match':'Set up next game'}</button>`}</div></section>`;
+  document.querySelector('#games').textContent='';
+  board.innerHTML=`<section class="results-panel" aria-label="Match results"><div class="result-card scoreboard-card">${resultTable(m,names)}</div><div class="result-actions">${archived?'<button class="primary" data-do="matches">Back to matches</button>':`<button class="primary" data-do="${complete?'new-match':'setup-next'}">${complete?'New match':'Set up next game'}</button>${undoControl("result-undo")}`}</div></section>`;
 }
 function renderHistory(){
   document.querySelector('#game').textContent='Matches';
@@ -143,8 +128,9 @@ function render(){
   board.setAttribute('aria-label',screen==='history'?'Matches':screen.startsWith('archive:')?'Match result':setup||!match||match.status==='setup'?'Game setup':match.status==='playing'?'Live score':'Match results');
   if(screen==='history'){renderHistory();return;}
   if(screen.startsWith('archive:')){const entry=archive[Number(screen.slice(8))];renderResults(entry.match,normalizeNames(entry.teamNames),true);return;}
+  if(!match){renderNewMatch();return;}
   if(setup){renderSetup();return;}
-  if(!match||match.status==='setup'){beginSetup();return;}
+  if(match.status==='setup'){beginSetup();return;}
   if(match.status!=='playing'){renderResults(match,teamNames);return;}
   const v=getService(match);
   const choice=v?.box===null;
@@ -235,15 +221,36 @@ function changeServer(team,server){
   document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
-  dialog.querySelector('[data-confirm]').onclick=()=>{match=correctService(match,{team,server,box});dialog.close();persist();render();};
+  dialog.querySelector('[data-confirm]').onclick=()=>{match=correctServiceBeforeRally(match,{team,server,box});dialog.close();persist();render();};
   dialog.showModal();
 }
 function editTeams(){
   const dialog=document.createElement('dialog');
-  dialog.innerHTML=`<form><h2>Team names</h2><label>Home team<input name="home" maxlength="32" value="${esc(teamNames.home)}" autocomplete="off"></label><label>Away team<input name="away" maxlength="32" value="${esc(teamNames.away)}" autocomplete="off"></label><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">Apply</button></div></form>`;
+  dialog.className='teams-dialog';
+  dialog.setAttribute('aria-label','Match teams');
+  const teamFields=side=>{
+    const label=side==='home'?'Home':'Away';
+    return `<section class="teams-fields ${side}"><h3>${label}</h3><label>Team name<input name="${side}" aria-label="${label} team name" maxlength="32" required value="${esc(teamNames[side])}" autocomplete="off"></label>${[0,1].map(i=>`<label>Player ${i+1}<input name="${side}${i}" aria-label="${label} player ${i+1}" maxlength="40" required value="${esc(teams[side][i])}" autocomplete="off"></label>`).join('')}</section>`;
+  };
+  dialog.innerHTML=`<form><h2>${match?'Edit teams':'Match teams'}</h2>${match&&match.status!=='setup'?'<p class="teams-note">Name corrections only; partnerships and playing assignments stay the same.</p>':''}<div class="teams-form-grid">${visualOrder.map(teamFields).join('')}</div><p class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">${match?'Apply':'Continue'}</button></div></form>`;
   document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
-  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);teamNames.home=f.get('home').trim()||'Home';teamNames.away=f.get('away').trim()||'Away';dialog.close();persist();render();};
+  dialog.querySelector('form').onsubmit=e=>{
+    e.preventDefault();
+    const f=new FormData(e.target);
+    const names=Object.fromEntries(sides.map(s=>[s,String(f.get(s)??'').trim()]));
+    const players=Object.fromEntries(sides.map(s=>[s,[0,1].map(i=>String(f.get(s+i)??'').trim())]));
+    if(sides.some(s=>!names[s]||players[s].some(n=>!n))){
+      dialog.querySelector('.form-error').textContent='Enter both team names and all four player names.';return;
+    }
+    teamNames=names;teams=players;
+    if(!match)match=createMatch(teams);
+    else{
+      // Only names change; sequence, score and player indexes remain intact, including Undo snapshots.
+      match={...match,teams:structuredClone(teams),history:match.history.map(s=>({...s,teams:structuredClone(teams)}))};
+    }
+    dialog.close();persist();render();
+  };
   dialog.showModal();
 }
 document.addEventListener('click',e=>{
@@ -259,10 +266,8 @@ document.addEventListener('click',e=>{
     if(action==='teams'){editTeams();return;}
     if(action==='theme'){chooseTheme();return;}
     if(action==='setup-next'){beginSetup();return;}
-    if(action.startsWith('swap-')){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(!firstEdited.has(side))setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();}
-    if(action.startsWith('first-')){const [,side,index]=action.split('-');setup.assignments[side].firstServer=Number(index);firstEdited.add(side);syncStartingBox();}
-    if(action.startsWith('opening-'))selectOpening(action.slice(8));
-    if(action.startsWith('startbox-')){setup.box=action.slice(9);boxEdited=true;}
+    if(action.startsWith('swap-')&&setup){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(side!==setup.openingTeam||!openingEdited)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();}
+    if(action.startsWith('opening-player-')&&setup){const [,,side,index]=action.split('-');selectOpeningPlayer(side,Number(index));}
     if(action==='start-game'){if(!canStart())return;if(!match||match.status==='setup')match=createMatch(teams);match=startGame(match,setup);setup=null;persist();}
     if(action==='undo'){match=undoPoint(match);setup=null;screen='match';defaultPendingBox();persist();}
     if(action.startsWith('point-')){
@@ -275,4 +280,5 @@ document.addEventListener('click',e=>{
 });
 restore();
 render();
+if(!match)editTeams();
 if(typeof navigator!=='undefined'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>inform('Offline setup unavailable. Scoring still works while this page is open.'));
