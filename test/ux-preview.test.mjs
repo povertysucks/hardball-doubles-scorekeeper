@@ -43,6 +43,12 @@ test('UX court marks the next server and selected box, with only second-hand and
       assert.match(markup, /data-do="undo"[\s\S]*?class="court-status[^"]*"[\s\S]*?class="matrix"/);
       assert.doesNotMatch(markup, /class="announcement|Next server:|Incoming server:/);
       assert.equal((markup.match(/class="hardball-icon"/g)||[]).length, 1);
+      const servingTeam = ['Blake','Alex'].includes(server) ? 'home' : 'away';
+      const receivingTeam = servingTeam === 'home' ? 'away' : 'home';
+      assert.match(markup, new RegExp('data-do="point-' + servingTeam + '" class="pad ' + servingTeam + ' is-serving"'));
+      assert.match(markup, new RegExp('data-do="point-' + receivingTeam + '" class="pad ' + receivingTeam + ' is-receiving"'));
+      assert.doesNotMatch(markup, /class="serve-tag|>SERVING</);
+      assert.match(html, /\.pad\.is-receiving \.points\{opacity:\.65\}/);
       assert.ok(markup.includes('Award Away point; score ' + away));
       assert.ok(markup.includes('Award Home point; score ' + home));
     };
