@@ -65,16 +65,17 @@ function startNewMatch(){
   if(match?.status==='complete')archive.unshift({match,teamNames:{...teamNames},date:new Date().toISOString()});
   match=null;teams=emptyPlayers();teamNames=emptyNames();setup=null;screen='match';persist();render();editTeams();
 }
-function newMatch(){
+function newMatch(fromSettings=false){
   if(match&&match.status!=='complete'){
-    confirmReset();return;
+    confirmReset(fromSettings);return;
   }
   startNewMatch();
 }
+const racquetIcon='<svg class="racquet-icon" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="rotate(38 24 24)"><path d="M24 3 C12 3 11 14 15 21 C17 26 21 28 24 31 C27 28 31 26 33 21 C37 14 36 3 24 3 Z"/><path d="M24 31 V43"/><path d="M24 35 V44" stroke-width="5"/><g stroke-width="1.6"><path d="M20 6 V26 M28 6 V26 M14 12 H34 M14 18 H34 M18 24 H30"/></g></g></svg>';
 function person(side,wall,service){
   const i=wall==='left'?match.game.assignments[side].leftReceiver:1-match.game.assignments[side].leftReceiver;
   const active=service?.team===side&&service.server===i;
-  return `<button type="button" class="person ${side} ${active?'active':''}" data-do="server-${side}-${i}" aria-label="${active?'Current server: ':'Change server to '}${esc(teams[side][i])}" ${active?'disabled':''}><span class="name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?'<span class="hardball-icon"></span>':''}</span></button>`;
+  return `<button type="button" class="person ${side} ${active?'active':''}" data-do="server-${side}-${i}" aria-label="${active?'Current server: ':'Change server to '}${esc(teams[side][i])}" ${active?'disabled':''}><span class="name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?racquetIcon:''}</span></button>`;
 }
 function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><svg class="undo-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v5h5"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/></svg></button>`;}
 
@@ -92,11 +93,11 @@ function renderSetup(){
     const player=(wall,i)=>{
       const active=setup.openingTeam===side&&a.firstServer===i;
       const muted=!!setup.openingTeam&&!active;
-      return `<button type="button" class="setup-server ${side}${active?' selected':muted?' muted-player':''}" data-do="opening-player-${side}-${i}" aria-pressed="${active}" aria-label="${esc(teams[side][i])}, ${wall==='RW'?'right-wall':'left-wall'} player"><span class="setup-wall">${wall}</span><span class="setup-server-name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?'<span class="hardball-icon"></span>':''}</span></button>`;
+      return `<div class="setup-choice-row"><span class="setup-wall-chip" aria-hidden="true">${wall}</span><button type="button" class="setup-server ${side}${active?' selected':muted?' muted-player':''}" data-do="opening-player-${side}-${i}" aria-pressed="${active}" aria-label="${esc(teams[side][i])}, ${wall==='RW'?'right-wall':'left-wall'} player"><span class="setup-server-name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?racquetIcon:''}</span></button></div>`;
     };
-    return `<section class="game-setup-team ${side}"><h2 title="${esc(teamNames[side])}">${esc(teamNames[side])}</h2>${player('RW',right)}<div class="setup-swap-row"><button type="button" class="setup-swap" data-do="swap-${side}" aria-label="Swap ${esc(teamNames[side])} players’ walls" title="Swap walls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v16m-4-4 4 4 4-4M16 21V5m-4 4 4-4 4 4"/></svg></button></div>${player('LW',left)}</section>`;
+    return `<section class="game-setup-team ${side}"><h2 title="${esc(teamNames[side])}">${esc(teamNames[side])}</h2>${player('RW',right)}<div class="setup-swap-row"><button type="button" class="setup-swap" data-do="swap-${side}" aria-label="Swap ${esc(teamNames[side])} players’ walls" title="Swap walls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v16m-4-4 4 4 4-4M16 21V5m-4 4 4-4 4 4"/></svg><span>Swap walls</span></button></div>${player('LW',left)}</section>`;
   };
-  board.innerHTML=`<section class="game-setup" aria-label="Game setup">${match.history.length?`<div class="setup-undo-row">${undoControl("setup-undo")}</div>`:''}<div class="game-setup-teams">${visualOrder.map(teamPanel).join('')}</div><p class="setup-hint">Tap the opening server.</p><button class="setup-submit" data-do="start-game" ${canStart()?'':'disabled'}>Start game</button></section>`;
+  board.innerHTML=`<section class="game-setup" aria-label="Game setup">${match.history.length?`<div class="setup-undo-row">${undoControl("setup-undo")}</div>`:''}<h2 class="setup-prompt">Tap a player to serve first</h2><div class="game-setup-teams">${visualOrder.map(teamPanel).join('')}</div><button class="setup-submit" data-do="start-game" ${canStart()?'':'disabled'}>Start game</button></section>`;
 }
 function selectOpeningPlayer(side,index){
   setup.openingTeam=side;
@@ -121,7 +122,7 @@ function renderHistory(){
   document.querySelector('#game').textContent='Matches';
   document.querySelector('#games').textContent='';
   const summary=match?`<div class="result-card"><h2>${match.status==='complete'?'Latest match':'Current match'}</h2>${resultTeams(match,teamNames)}${resultTable(match,teamNames)}<button class="primary" data-do="back">${match.status==='complete'?'View result':'Resume match'}</button></div>`:'';
-  board.innerHTML=`<section class="results-panel" aria-label="Matches"><button class="result-back" data-do="back">Back</button>${summary}<h2>Completed matches</h2>${archive.length?archive.map((entry,i)=>{const names=normalizeNames(entry.teamNames);return `<button class="archive-entry" data-do="archive-${i}"><strong>${esc(names.away)} vs ${esc(names.home)}</strong><span>${entry.match.teams.away.map(esc).join(' / ')} vs ${entry.match.teams.home.map(esc).join(' / ')}</span><small>${entry.match.gamesWon.away}–${entry.match.gamesWon.home} · ${esc(new Date(entry.date).toLocaleDateString())}</small></button>`;}).join(''):'<p class="results-muted">No archived matches yet.</p>'}<button data-do="new-match">New match</button><p class="results-muted">Matches are stored on this device only.</p></section>`;
+  board.innerHTML=`<section class="results-panel" aria-label="Matches"><button class="result-back" data-do="back-settings">Back</button>${summary}<h2>Completed matches</h2>${archive.length?archive.map((entry,i)=>{const names=normalizeNames(entry.teamNames);return `<button class="archive-entry" data-do="archive-${i}"><strong>${esc(names.away)} vs ${esc(names.home)}</strong><span>${entry.match.teams.away.map(esc).join(' / ')} vs ${entry.match.teams.home.map(esc).join(' / ')}</span><small>${entry.match.gamesWon.away}–${entry.match.gamesWon.home} · ${esc(new Date(entry.date).toLocaleDateString())}</small></button>`;}).join(''):'<p class="results-muted">No archived matches yet.</p>'}<button data-do="new-match">New match</button><p class="results-muted">Matches are stored on this device only.</p></section>`;
 }
 function render(){
   document.querySelector('[data-do="settings"]').hidden=screen!=='match';
@@ -150,7 +151,7 @@ function render(){
     <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/>${v.box==='left'?'<text class="box-letter" x="40" y="40">L</text>':''}</svg></button>
     <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>`;
   }
-  const pad=s=>{const serving=v?.team===s;return `<button data-do="point-${s}" class="pad ${s}${serving?' is-serving':v?' is-receiving':''}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}${serving?'; serving team':''}"><span class="pad-header"><span class="team-label">${esc(teamNames[s])}</span></span><span class="points">${score[s]}</span><span class="point-label">+ Point</span></button>`;};
+  const pad=s=>{const serving=v?.team===s;return `<button data-do="point-${s}" class="pad ${s}${serving?' is-serving':v?' is-receiving':''}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}${serving?'; serving team':''}"><span class="pad-header"><span class="team-label">${esc(teamNames[s])}</span></span><span class="points">${score[s]}</span><span class="point-label"><span aria-hidden="true">+</span> Point</span></button>`;};
   board.innerHTML=`<section class="center" aria-label="Service and players">${inner}</section>`+pad('away')+pad('home');
 }
 
@@ -167,47 +168,59 @@ function setTheme(id){
   document.querySelector('meta[name="theme-color"]').content=theme.base;
   try{localStorage.setItem('hardball-scorekeeper-theme',id);}catch{}
 }
-function chooseTheme(){
-  const dialog=document.createElement('dialog');
-  dialog.className='theme-dialog';
-  dialog.setAttribute('aria-label','Choose colour theme');
-  dialog.innerHTML='<h2>Colour theme</h2><div class="theme-list">'+themes.map(t=>{
-    const selected=document.documentElement.dataset.theme===t.id;
-    return '<button type="button" class="theme-option" data-theme-choice="'+t.id+'" aria-pressed="'+selected+'"><span>'+t.name+'<br><small>'+t.description+'</small></span><span class="theme-swatches" aria-hidden="true"><span class="theme-swatch" style="background:'+t.home+'"></span><span class="theme-swatch" style="background:'+t.away+'"></span></span><span class="theme-check" aria-hidden="true">'+(selected?'✓':'')+'</span></button>';
-  }).join('')+'</div><button type="button" class="close-theme">Close</button>';
-  document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.querySelector('.close-theme').onclick=()=>dialog.close();
-  dialog.querySelectorAll('[data-theme-choice]').forEach(button=>button.onclick=()=>{setTheme(button.dataset.themeChoice);dialog.close();});
-  dialog.showModal();
-}
 try{setTheme(localStorage.getItem('hardball-scorekeeper-theme')||localStorage.getItem('hardball-preview-theme')||'midnight');}catch{setTheme('midnight');}
 
-
-function showSettings(){
-  const dialog=document.createElement('dialog');
-  dialog.className='settings-dialog';
-  dialog.setAttribute('aria-label','Settings');
-  dialog.innerHTML='<h2>Settings</h2><div class="settings-list"><button type="button" data-setting="teams">Teams</button><button type="button" data-setting="theme">Theme</button><button type="button" data-setting="matches">Matches</button><button type="button" data-setting="new">New match</button><button type="button" data-setting="close">Close</button></div>';
-  document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.querySelectorAll('[data-setting]').forEach(button=>button.onclick=()=>{
-    const setting=button.dataset.setting;
+// Settings, Options, and Theme are pages of the same dialog, not nested modal windows.
+function showSettings(page='settings',dialog=null){
+  const fresh=!dialog;
+  if(fresh){
+    dialog=document.createElement('dialog');
+    dialog.className='settings-dialog';
+    document.body.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.addEventListener('cancel',e=>{
+      const current=dialog.dataset.menuPage;
+      if(current!=='settings'){e.preventDefault();showSettings(current==='theme'?'options':'settings',dialog);}
+    });
+  }
+  dialog.dataset.menuPage=page;
+  const title=page==='theme'?'Colour theme':page==='options'?'Options':'Settings';
+  dialog.setAttribute('aria-label',title);
+  const menu=(action,label)=>`<button type="button" data-menu="${action}">${label}</button>`;
+  if(page==='theme'){
+    dialog.innerHTML=`<h2>${title}</h2><div class="theme-list">${themes.map(t=>{
+      const selected=document.documentElement.dataset.theme===t.id;
+      return `<button type="button" class="theme-option" data-theme-choice="${t.id}" aria-pressed="${selected}"><span>${t.name}<br><small>${t.description}</small></span><span class="theme-swatches" aria-hidden="true"><span class="theme-swatch" style="background:${t.home}"></span><span class="theme-swatch" style="background:${t.away}"></span></span><span class="theme-check" aria-hidden="true">${selected?'✓':''}</span></button>`;
+    }).join('')}</div><div class="settings-list menu-back-row">${menu('options','Back')}</div>`;
+  }else if(page==='options'){
+    const current=themes.find(t=>t.id===document.documentElement.dataset.theme)?.name||'Midnight';
+    dialog.innerHTML=`<h2>${title}</h2><div class="settings-list"><button type="button" data-menu="theme" class="menu-option"><span>Theme</span><span class="menu-detail">${current} ›</span></button>${menu('settings','Back')}</div>`;
+  }else{
+    dialog.innerHTML=`<h2>Settings</h2><div class="settings-list">${menu('teams','Teams')}${menu('matches','Matches')}${menu('options','Options ›')}${menu('new','New match')}${menu('close','Close')}</div>`;
+  }
+  dialog.onclick=e=>{
+    const theme=e.target.closest('[data-theme-choice]')?.dataset.themeChoice;
+    if(theme&&page==='theme'){setTheme(theme);showSettings('theme',dialog);return;}
+    const action=e.target.closest('[data-menu]')?.dataset.menu;
+    if(!action)return;
+    if(['settings','options','theme'].includes(action)){showSettings(action,dialog);return;}
     dialog.close();
-    if(setting==='teams')editTeams();
-    if(setting==='theme')chooseTheme();
-    if(setting==='matches'){screen='history';render();}
-    if(setting==='new')newMatch();
-  });
-  dialog.showModal();
+    if(action==='teams')editTeams(true);
+    if(action==='matches'){screen='history';render();}
+    if(action==='new')newMatch(true);
+  };
+  if(fresh)dialog.showModal();
+  else (dialog.querySelector('[aria-pressed="true"]')||dialog.querySelector('button'))?.focus();
 }
-function confirmReset(){
+function confirmReset(fromSettings=false){
   const dialog=document.createElement('dialog');
   dialog.setAttribute('aria-label','Discard unfinished match');
   dialog.innerHTML='<h2>Discard unfinished match?</h2><p>The current unfinished match will be cleared. Completed archived matches are kept.</p><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="danger" data-confirm>Discard match</button></div>';
   document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  const back=()=>{dialog.close();if(fromSettings)showSettings();};
+  dialog.querySelector('[data-cancel]').onclick=back;
+  if(fromSettings)dialog.addEventListener('cancel',e=>{e.preventDefault();back();});
   dialog.querySelector('[data-confirm]').onclick=()=>{dialog.close();startNewMatch();};
   dialog.showModal();
 }
@@ -224,7 +237,8 @@ function changeServer(team,server){
   dialog.querySelector('[data-confirm]').onclick=()=>{match=correctServiceBeforeRally(match,{team,server,box});dialog.close();persist();render();};
   dialog.showModal();
 }
-function editTeams(){
+function editTeams(fromSettings=false){
+  const editingExisting=!!match;
   const dialog=document.createElement('dialog');
   dialog.className='teams-dialog';
   dialog.setAttribute('aria-label','Match teams');
@@ -232,9 +246,11 @@ function editTeams(){
     const label=side==='home'?'Home':'Away';
     return `<section class="teams-fields ${side}"><h3>${label}</h3><label>Team name<input name="${side}" aria-label="${label} team name" maxlength="32" required value="${esc(teamNames[side])}" autocomplete="off"></label>${[0,1].map(i=>`<label>Player ${i+1}<input name="${side}${i}" aria-label="${label} player ${i+1}" maxlength="40" required value="${esc(teams[side][i])}" autocomplete="off"></label>`).join('')}</section>`;
   };
-  dialog.innerHTML=`<form><h2>${match?'Edit teams':'Match teams'}</h2>${match&&match.status!=='setup'?'<p class="teams-note">Name corrections only; partnerships and playing assignments stay the same.</p>':''}<div class="teams-form-grid">${visualOrder.map(teamFields).join('')}</div><p class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">${match?'Apply':'Continue'}</button></div></form>`;
+  dialog.innerHTML=`<form><h2>${match?'Edit teams':'Match teams'}</h2>${match&&match.status!=='setup'?'<p class="teams-note">Name corrections only; partnerships and playing assignments stay the same.</p>':''}<div class="teams-form-grid">${visualOrder.map(teamFields).join('')}</div><p class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" data-cancel>${fromSettings?'Back':'Cancel'}</button><button type="submit" class="primary">${match?'Apply':'Continue'}</button></div></form>`;
   document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  const back=()=>{dialog.close();if(fromSettings)showSettings();};
+  dialog.querySelector('[data-cancel]').onclick=back;
+  if(fromSettings)dialog.addEventListener('cancel',e=>{e.preventDefault();back();});
   dialog.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const f=new FormData(e.target);
@@ -249,7 +265,7 @@ function editTeams(){
       // Only names change; sequence, score and player indexes remain intact, including Undo snapshots.
       match={...match,teams:structuredClone(teams),history:match.history.map(s=>({...s,teams:structuredClone(teams)}))};
     }
-    dialog.close();persist();render();
+    dialog.close();persist();render();if(fromSettings&&editingExisting)showSettings();
   };
   dialog.showModal();
 }
@@ -260,11 +276,12 @@ document.addEventListener('click',e=>{
     if(action==='new-match'){newMatch();return;}
     if(action==='matches'){screen='history';render();return;}
     if(action==='back'){screen='match';render();return;}
+    if(action==='back-settings'){screen='match';render();showSettings();return;}
     if(action.startsWith('archive-')){screen='archive:'+action.slice(8);render();return;}
     if(action==='settings'){showSettings();return;}
     if(action.startsWith('server-')){const [,side,i]=action.split('-');changeServer(side,Number(i));return;}
     if(action==='teams'){editTeams();return;}
-    if(action==='theme'){chooseTheme();return;}
+    if(action==='theme'){showSettings('theme');return;}
     if(action==='setup-next'){beginSetup();return;}
     if(action.startsWith('swap-')&&setup){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(side!==setup.openingTeam||!openingEdited)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();}
     if(action.startsWith('opening-player-')&&setup){const [,,side,index]=action.split('-');selectOpeningPlayer(side,Number(index));}
