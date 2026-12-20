@@ -65,7 +65,8 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     app.act('start-game');
     assert.equal(getService(app.read().match).serverName,'Jo');
     assert.equal(getService(app.read().match).box,'right');
-    assert.match(app.markup(),/class="pad home is-serving"/);
+    assert.match(app.markup(),/data-do="point-home" class="pad home is-serving" +aria-label=/);
+    assert.match(app.markup(),/data-do="point-away" class="pad away is-receiving" +aria-label=/);
     assert.equal((app.markup().match(/class="racquet-icon"/g)||[]).length,1);
     assert.doesNotMatch(app.markup(),/hardball-icon/);
     assert.match(app.markup(),/class="point-label"><span aria-hidden="true">\+<\/span> Point/);
@@ -73,6 +74,8 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     assert.equal(getService(app.read().match).serverName,'Sam');
     assert.equal(getService(app.read().match).box,'right');
     assert.match(app.markup(),/Side out · Choice/);
+    assert.match(app.markup(),/data-do="point-away" class="pad away is-serving" +aria-label=/);
+    assert.match(app.markup(),/data-do="point-home" class="pad home is-receiving" +aria-label=/);
     app.act('server-away-1');app.confirm(); // actual first server is receiving team's left-waller
     assert.equal(getService(app.read().match).serverName,'Lee');
     assert.equal(getService(app.read().match).hand,1);
@@ -160,11 +163,11 @@ test('production migrates a legacy local match and archive without losing state'
 test('production PWA caches its versioned application assets',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  for(const url of ['./styles.css?v=6','./src/app.mjs?v=6','./manifest.webmanifest','./icon.svg']){
+  for(const url of ['./styles.css?v=7','./src/app.mjs?v=6','./manifest.webmanifest','./icon.svg']){
     assert.ok(html.includes(url));assert.ok(sw.includes(url));
   }
   assert.ok(sw.includes('./src/scoring.mjs?v=5'));
-  assert.ok(sw.includes('hardball-scorekeeper-v6'));
+  assert.ok(sw.includes('hardball-scorekeeper-v7'));
 });
 
 test('Settings navigation preserves parent menus, selected theme and match state',async()=>{
