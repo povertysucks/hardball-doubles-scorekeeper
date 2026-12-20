@@ -381,3 +381,25 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .pad .team-label{font-size:clamp(14px,3.5dvh,21px)}
  .pad .point-label{min-height:20px;padding:2px 6px;font-size:12px}
 }
+
+/* Referee score hierarchy: compact score/CTA group, stable full-size tap targets. */
+.pad{
+ --pad-score-size:clamp(44px,13.5dvh,132px);
+ grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr);
+ gap:0;
+}
+.pad.home{--pad-team:var(--home)}
+.pad.away{--pad-team:var(--away)}
+.pad-header{grid-row:1}
+.pad .points{grid-row:3;font-size:var(--pad-score-size);line-height:var(--pad-score-size);letter-spacing:-.05em}
+.pad .point-label{grid-row:4;margin-top:clamp(5px,1dvh,12px)}
+.pad.is-receiving{background:color-mix(in srgb,var(--pad-team) 77%,#10151e);box-shadow:inset 0 3px 12px #0004}
+.pad.is-receiving .points{font-size:calc(var(--pad-score-size)*.82);opacity:.78}
+.pad.is-receiving .point-label{background:#ffffff10;border-color:#ffffff60}
+@media (orientation:portrait) and (max-height:650px){
+ .pad{--pad-score-size:clamp(37px,10dvh,68px)}
+}
+@media (orientation:landscape) and (max-height:510px){
+ .pad{--pad-score-size:clamp(30px,10dvh,52px)}
+ .pad .point-label{margin-top:3px}
+}
