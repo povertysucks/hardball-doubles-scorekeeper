@@ -279,6 +279,21 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .setup-player-row .wall{font-size:10px;text-align:left}
  .setup-team-heading{grid-template-columns:minmax(0,1fr) 34px;gap:3px}
 }
+
+/* Read the court, not a duplicate announcement. Keep a stable status slot beneath Undo. */
+.center{grid-template-rows:minmax(0,1fr);gap:0}
+.court-overlay{grid-template-rows:auto auto minmax(0,1fr);gap:5px}
+.court-status{min-height:1.2em;font-size:clamp(14px,2vw,20px);font-weight:750;line-height:1.2;text-align:center;white-space:nowrap;color:#4d4335}
+.court-status.side-out{color:#793e21;font-weight:850}
+@media (orientation:portrait) and (max-height:650px){
+ .court-overlay{gap:3px}
+ .court-status{font-size:13px}
+}
+@media (orientation:landscape) and (max-height:510px){
+ .court-overlay{grid-template-rows:minmax(0,1fr)}
+ .court-overlay .court-status{position:absolute;top:48px;left:50%;transform:translateX(-50%);font-size:12px}
+ .court-overlay .matrix{column-gap:116px}
+}
 </style>
 </head>
 <body>
@@ -375,13 +390,11 @@ function render(){
     const previous=prev?.game?.number===match.game.number?getService(prev):null;
     // A side-out announcement describes the incoming server, not the last rally's server.
     const sideOut=!!(previous&&previous.team!==v.team&&(previous.openingTurn||previous.hand===2)&&score[v.team]===prev.game.score[v.team]+1);
-    const callStatus=sideOut?'Side out':choice?'Choice · select box':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
-    const serveAnnouncement=esc(v.serverName)+' · '+(sideOut||choice?'Choice':v.box==='left'?'Left':'Right');
+    const callStatus=sideOut?'Side out · Choice':!v.openingTurn&&v.hand===2?'Second hand':'';
     inner=`<div class="court-wrap"><div class="court serving-${v.team}" aria-label="Court and service box">
-    <div class="court-overlay">${undoControl()}<div class="matrix" aria-label="Players by team: Away left, Home right; right-wall players above left-wall players">${['right','left'].map(wall=>['away','home'].map(side=>person(side,wall,v)).join('')).join('')}</div></div>
+    <div class="court-overlay">${undoControl()}<div class="court-status${sideOut?' side-out':''}" role="status" aria-live="polite">${callStatus}</div><div class="matrix" aria-label="Players by team: Away left, Home right; right-wall players above left-wall players">${['right','left'].map(wall=>['away','home'].map(side=>person(side,wall,v)).join('')).join('')}</div></div>
     <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/>${v.box==='left'?'<text class="box-letter" x="40" y="40">L</text>':''}</svg></button>
-    <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>
-    <div class="announcement" aria-live="polite"><div class="announcement-hand ${sideOut?'side-out':''}">${callStatus}</div><div class="announcement-serve"><span class="screen-reader-only">${sideOut?'Incoming server: ':'Next server: '}</span><strong>${serveAnnouncement}</strong></div></div>`;
+    <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>`;
   }else{
     inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${undoControl("result-undo")}${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
   }
