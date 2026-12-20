@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatch, gameDefaults, startGame, getService, setServiceBox, correctService,
+import { createMatch, gameDefaults, startGame, getService, setServiceBox, correctService, correctServiceBeforeRally,
   recordPoint, recordLet, undoPoint } from '../src/scoring.mjs';
 
 const teams = { home: ['A','B'], away: ['C','D'] };
@@ -167,4 +167,31 @@ test('R01/R04/R10: serializable state round trip and no input mutation', () => {
   const stored=JSON.parse(JSON.stringify(point(s,'home')));
   assert.deepEqual(undoPoint(stored),s);
   assert.deepEqual(s.game.score,{home:0,away:0});
+});
+
+test('R11: correcting opening server before the first rally preserves opening exception', () => {
+  let s = start();
+  s = correctServiceBeforeRally(s,{team:'away',server:1,box:'right'});
+  assert.deepEqual(service(s),['D','right',1,true]);
+  assert.equal(s.game.openingTeam,'away');
+  assert.deepEqual(s.game.score,{home:0,away:0});
+  s = point(s,'home');
+  assert.equal(getService(s).team,'home');
+  assert.equal(getService(s).hand,1);
+});
+test('R11: first incoming server correction establishes first hand without altering score or walls', () => {
+  let s = point(start(),'away');
+  s = setServiceBox(s,'left');
+  s = correctServiceBeforeRally(s,{team:'away',server:1,box:'left'});
+  assert.deepEqual(service(s),['D','left',1,false]);
+  assert.deepEqual(s.game.score,{home:0,away:1});
+  assert.equal(s.game.assignments.away.leftReceiver,0);
+  s = point(s,'home');
+  assert.deepEqual(service(s),['C','right',2,false]);
+  const restored=undoPoint(s);
+  assert.deepEqual(service(restored),['D','left',1,false]);
+  assert.deepEqual(restored.game.score,{home:0,away:1});
+  s = correctServiceBeforeRally(s,{team:'away',server:1,box:'left'});
+  assert.deepEqual(service(s),['D','left',1,false]);
+  assert.deepEqual(s.game.score,{home:1,away:1});
 });
