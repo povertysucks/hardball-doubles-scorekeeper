@@ -287,14 +287,15 @@ function render(){
     // Fixed team pads never swap; the serving marker tells the referee which score to call first.
     const prev=match.history.at(-1);
     const previous=prev?.game?.number===match.game.number?getService(prev):null;
-    const sideChanged=previous&&previous.team!==v.team;
-    const handChanged=previous&&previous.team===v.team&&previous.hand!==v.hand;
-    const callStatus=choice?'Choice · select box':sideChanged?'SIDE OUT · '+(v.hand===1?'First hand':'Second hand'):handChanged?'Second hand':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
+    // A side-out announcement describes the incoming server, not the last rally's server.
+    const sideOut=!!(previous&&previous.team!==v.team&&(previous.openingTurn||previous.hand===2)&&score[v.team]===prev.game.score[v.team]+1);
+    const callStatus=sideOut?'Side out':choice?'Choice · select box':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
+    const serveAnnouncement=sideOut?esc(v.serverName)+' · Choice':last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—';
     inner=`<div class="court-wrap"><div class="court serving-${v.team}" aria-label="Court and service box">
     <div class="court-overlay">${undoControl()}<div class="matrix" aria-label="Players by team: Away left, Home right; right-wall players above left-wall players">${['right','left'].map(wall=>['away','home'].map(side=>person(side,wall,v)).join('')).join('')}</div></div>
     <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/>${v.box==='left'?'<text class="box-letter" x="40" y="40">L</text>':''}</svg></button>
     <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>
-    <div class="announcement" aria-live="polite"><div class="announcement-hand ${sideChanged?'side-out':''}">${callStatus}</div><div class="announcement-serve"><span class="screen-reader-only">Last served: </span><strong>${last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—'}</strong></div></div>`;
+    <div class="announcement" aria-live="polite"><div class="announcement-hand ${sideOut?'side-out':''}">${callStatus}</div><div class="announcement-serve"><span class="screen-reader-only">${sideOut?'Incoming server: ':'Last served: '}</span><strong>${serveAnnouncement}</strong></div></div>`;
   }else{
     inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${undoControl("result-undo")}${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
   }
