@@ -55,6 +55,8 @@ UAT single-score refinement: removed the duplicate numeric score call from the c
 
 UAT server emphasis: inactive court player cards now use a 25% team-colour tint mixed with the court surface, a subdued outline and dark readable labels, while the server retains full team colour, white outline, checkmark and bold name. Applies across all four themes, without changing setup or scoring pads. All 14 engine tests pass; inactive name contrast is at least 5.8:1 across themes. Visual device review pending.
 
+UAT announcement order: only the currently highlighted next-service quarter circle shows an L or R; inactive box is unlabeled. Removed the front-wall title and moved current hand/side-out status and the last recorded server/box into a centered two-line announcement immediately above the fixed point pads. Last-serve meaning is preserved (it may differ from the highlighted next-service box); no visible Last served label, but screen-reader context is retained. All 14 engine tests and a simulated render/action check for active box label, announcement order and last-serve preservation through scoring, side-out, override and undo passed. Device visual review pending.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
