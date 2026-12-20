@@ -9,10 +9,10 @@ Status: user-confirmed working specification, cross-checked against the 2024 off
 | S03 | Each awarded point increments the winning team's score by one. First to 15 wins, including at 14–14. |
 | S04 | At each game start, each team designates first and second server and left and right receiver independently. These assignments remain fixed during the game and may change between games. |
 | S05 | For game one, select opening serving team manually. For subsequent games, the previous winner has the choice to serve or receive. Default the opening serving team to the previous winner; allow override during game setup. |
-| S06 | Opening server is the designated first server; manually select starting service box. For subsequent games, default the opening team's first server to its previous game's right-wall receiver; allow override during game setup. |
+| S06 | Opening server is the designated first server; manually select starting service box. For game one, default each team's first server to its right-wall receiver, with editable selections. For subsequent games, default the opening team's first server to its previous game's right-wall receiver; allow override during game setup. |
 | S07 | If serving team wins a point, same player serves from opposite box. |
 | S08 | If receiving team wins a point against the first server, the second server takes over from the opposite box, except during the opening service turn. |
-| S09 | If receiving team wins a point against the second server, side-out: receiving team becomes serving team, its designated first server serves, and the box is manually selected. |
+| S09 | If receiving team wins a point against the second server, side-out: receiving team becomes serving team, its designated first server serves, and that player may choose either box. For scorekeeper convenience, preselect the server's assigned receiving wall; allow direct override. The engine's pending-choice state remains available before the UI applies this default. |
 | S10 | Opening service exception: the opening team's first loss of a point causes side-out, regardless of how many consecutive points it won on its opening service turn. |
 | S11 | Let: no change to score, server or box. |
 | S12 | Strokes and conduct points are entered as ordinary points; no classification required. |
@@ -20,7 +20,7 @@ Status: user-confirmed working specification, cross-checked against the 2024 off
 | S14 | Game completion takes precedence over calculating another serve. Match ends when either team wins three games. |
 
 ## Worked example (provisional test fixture)
-Home A first/B second; Away C first/D second. Home starts left.
+Home A first/B second; Away C first/D second. Home starts left. This fixture shows the engine before the UI applies any side-out box default.
 
 | Event | Home–Away | Next server | Box |
 |---|---|---|---|
