@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox} from '../src/scoring.mjs';
 
 const KEY='hardball-doubles-scorekeeper-v1';
-const source=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8').replace("'./scoring.mjs'",JSON.stringify(new URL('../src/scoring.mjs',import.meta.url).href));
+const source=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8').replace("'./scoring.mjs?v=5'",JSON.stringify(new URL('../src/scoring.mjs',import.meta.url).href));
 let instance=0;
 async function mount(storage){
   const elements=new Map(),handlers={};
@@ -21,7 +21,12 @@ async function mount(storage){
   return {
     markup:()=>elements.get('#board').innerHTML,
     act:action=>handlers.click({target:{closest:()=>({dataset:{do:action}})}}),
-    input:(dataset,value)=>handlers.input({target:{dataset,value}}),
+    submitTeams:values=>{
+      const Original=globalThis.FormData;
+      globalThis.FormData=class {constructor(form){this.form=form;}get(key){return this.form[key]??null;}};
+      try{dialog.querySelector('form').onsubmit({target:values,preventDefault(){}});}
+      finally{globalThis.FormData=Original;}
+    },
     confirm:()=>dialog.querySelector('[data-confirm]').onclick(),
     cancel:()=>dialog.querySelector('[data-cancel]').onclick(),
     dialog:()=>dialog,
@@ -33,45 +38,66 @@ test('production UX: fresh match, persistent score/service, game completion, arc
   try{
     const storage=new Map();
     let app=await mount(storage);
-    assert.match(app.markup(),/Who serves first/);
-    assert.doesNotMatch(app.markup(),/Alex|Blake|Casey|Drew/);
-    app.act('opening-home');
-    app.act('start-game');
+    assert.match(app.dialog().innerHTML,/Match teams/);
+    assert.equal((app.dialog().innerHTML.match(/required value=""/g)||[]).length,6);
+    assert.match(app.markup(),/Enter teams/);
+    const values={home:'Racquets',home0:'Mia',home1:'Jo',away:'Doubles',away0:'Sam',away1:'Lee'};
+    app.submitTeams({...values,away:'  '});
     assert.equal(storage.has(KEY),false);
-    for(const [side,team,players] of [['home','Racquets',['Mia','Jo']],['away','Doubles',['Sam','Lee']]]){
-      app.input({teamName:side},team);
-      players.forEach((name,index)=>app.input({playerSide:side,playerIndex:String(index)},name));
-    }
+    assert.match(app.dialog().querySelector('.form-error').textContent,/Enter both team names/);
+    app.submitTeams(values);
+    assert.equal(app.read().match.status,'setup');
+    assert.match(app.markup(),/Racquets/);
+    assert.match(app.markup(),/>RW</);
+    assert.match(app.markup(),/>LW</);
+    assert.doesNotMatch(app.markup(),/<input|Who serves first|Receiving team's first server/);
+    assert.match(app.markup(),/data-do="start-game" disabled/);
+    app.act('opening-player-home-1'); // choose the left-waller
+    assert.equal((app.markup().match(/muted-player/g)||[]).length,3);
+    assert.match(app.markup(),/class="setup-server home selected" data-do="opening-player-home-1"/);
+    app.act('swap-home'); // explicit choice stays with player after changing walls
+    assert.match(app.markup(),/class="setup-server home selected" data-do="opening-player-home-1"[^>]*><span class="setup-wall">RW/);
     app.act('start-game');
     assert.equal(getService(app.read().match).serverName,'Jo');
+    assert.equal(getService(app.read().match).box,'right');
     assert.match(app.markup(),/class="pad home is-serving"/);
     app.act('point-away');
-    assert.equal(getService(app.read().match).serverName,'Lee');
+    assert.equal(getService(app.read().match).serverName,'Sam');
     assert.equal(getService(app.read().match).box,'right');
     assert.match(app.markup(),/Side out · Choice/);
+    app.act('server-away-1');app.confirm(); // actual first server is receiving team's left-waller
+    assert.equal(getService(app.read().match).serverName,'Lee');
+    assert.equal(getService(app.read().match).hand,1);
     app.act('box-left');
-    assert.equal(getService(app.read().match).box,'left');
     app.act('point-home');
     assert.equal(getService(app.read().match).serverName,'Sam');
+    assert.equal(getService(app.read().match).hand,2);
     const before=app.read();
     app=await mount(storage);
     assert.deepEqual(app.read(),before);
     assert.match(app.markup(),/Current server: Sam/);
     assert.match(app.markup(),/Second hand/);
     assert.match(app.markup(),/Award Racquets point; score 1/);
-    app.act('server-away-1');app.confirm();
-    assert.equal(getService(app.read().match).serverName,'Lee');
+    app.act('teams');
+    app.submitTeams({...values,away1:'Leigh'});
+    assert.equal(app.read().match.teams.away[1],'Leigh');
     app.act('undo');
     assert.equal(app.read().match.game.score.home,0);
+    assert.equal(getService(app.read().match).serverName,'Leigh');
+    assert.equal(getService(app.read().match).hand,1);
     assert.match(app.markup(),/Side out · Choice/);
     app.act('new-match');app.cancel();
     assert.equal(app.read().match.game.score.away,1);
     for(let i=1;i<15;i++)app.act('point-away');
     assert.equal(app.read().match.status,'betweenGames');
-    assert.match(app.markup(),/Doubles win game 1/);
+    assert.match(app.markup(),/class="result-table scoreboard-table"/);
+    assert.doesNotMatch(app.markup(),/Doubles win/);
+    assert.match(app.markup(),/<th scope="col">G1<\/th>/);
     assert.match(app.markup(),/class="winner-score">15/);
     app.act('setup-next');
-    assert.match(app.markup(),/data-do="opening-away" class="opening-option away chosen"/);
+    assert.match(app.markup(),/class="setup-server away selected" data-do="opening-player-away-0"/);
+    app.act('swap-away');
+    assert.match(app.markup(),/class="setup-server away selected" data-do="opening-player-away-1"/);
     app.act('undo');
     assert.equal(app.read().match.game.score.away,14);
     app.act('point-away');
@@ -80,10 +106,12 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     app.act('setup-next');app.act('start-game');
     for(let i=0;i<15;i++)app.act('point-away');
     assert.equal(app.read().match.status,'complete');
-    assert.match(app.markup(),/Doubles win the match/);
+    assert.match(app.markup(),/class="result-table scoreboard-table"/);
+    assert.doesNotMatch(app.markup(),/Doubles win/);
     assert.equal(app.read().match.results.length,3);
     app=await mount(storage);
-    assert.match(app.markup(),/Doubles win the match/);
+    assert.match(app.markup(),/class="result-table scoreboard-table"/);
+    assert.doesNotMatch(app.markup(),/Doubles win/);
     app.act('new-match');
     assert.equal(app.read().match,null);
     assert.equal(app.read().archive.length,1);
@@ -91,7 +119,8 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     app.act('matches');
     assert.match(app.markup(),/Doubles vs Racquets/);
     app.act('archive-0');
-    assert.match(app.markup(),/Doubles win the match/);
+    assert.match(app.markup(),/class="result-table scoreboard-table"/);
+    assert.doesNotMatch(app.markup(),/Doubles win/);
     assert.match(app.markup(),/Racquets/);
     assert.equal((app.markup().match(/class="winner-score">15/g)||[]).length,3);
   }finally{globalThis.document=prevDoc;globalThis.localStorage=prevStore;}
@@ -123,9 +152,9 @@ test('production migrates a legacy local match and archive without losing state'
 test('production PWA caches its versioned application assets',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  for(const url of ['./styles.css?v=4','./src/app.mjs?v=4','./manifest.webmanifest','./icon.svg']){
+  for(const url of ['./styles.css?v=5','./src/app.mjs?v=5','./manifest.webmanifest','./icon.svg']){
     assert.ok(html.includes(url));assert.ok(sw.includes(url));
   }
-  assert.ok(sw.includes('./src/scoring.mjs'));
-  assert.ok(sw.includes('hardball-scorekeeper-v4'));
+  assert.ok(sw.includes('./src/scoring.mjs?v=5'));
+  assert.ok(sw.includes('hardball-scorekeeper-v5'));
 });
