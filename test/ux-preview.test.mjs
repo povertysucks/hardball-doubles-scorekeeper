@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-test('UX announcement always identifies the next server and selected box, except side-out Choice', async () => {
+test('UX court marks the next server and selected box, with only second-hand and side-out status', async () => {
   const html = readFileSync(new URL('../ux-preview.html', import.meta.url), 'utf8');
   const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1]
     .replace("'./src/scoring.mjs'", JSON.stringify(new URL('../src/scoring.mjs', import.meta.url).href));
@@ -39,16 +39,18 @@ test('UX announcement always identifies the next server and selected box, except
       const markup = elements.get('#board').innerHTML;
       assert.ok(markup.includes('aria-label="Current server: ' + server + '"'));
       assert.match(markup, new RegExp('class="box-letter"[^>]*>' + box[0] + '</text>'));
-      assert.match(markup, new RegExp('class="announcement-hand[^"]*">' + hand + '</div>'));
-      assert.ok(markup.includes('<strong>' + server + ' · ' + (hand === 'Side out' ? 'Choice' : box) + '</strong>'));
+      assert.equal(markup.match(/class="court-status[^"]*"[^>]*>([^<]*)<\/div>/)?.[1], hand);
+      assert.match(markup, /data-do="undo"[\s\S]*?class="court-status[^"]*"[\s\S]*?class="matrix"/);
+      assert.doesNotMatch(markup, /class="announcement|Next server:|Incoming server:/);
+      assert.equal((markup.match(/class="hardball-icon"/g)||[]).length, 1);
       assert.ok(markup.includes('Award Away point; score ' + away));
       assert.ok(markup.includes('Award Home point; score ' + home));
     };
     act('opening-home');
     act('start-game');
-    verify('Blake', 'Right', 'Opening hand', 0, 0);
+    verify('Blake', 'Right', '', 0, 0);
     act('point-away');
-    verify('Drew', 'Right', 'Side out', 1, 0);
+    verify('Drew', 'Right', 'Side out · Choice', 1, 0);
     act('point-home');
     // Exact reported defect: second hand, 1–1, Casey serving from left.
     verify('Casey', 'Left', 'Second hand', 1, 1);
@@ -58,15 +60,15 @@ test('UX announcement always identifies the next server and selected box, except
     verify('Casey', 'Left', 'Second hand', 2, 1);
     act('server-away-1');
     dialog.querySelector('[data-confirm]').onclick();
-    verify('Drew', 'Left', 'First hand', 2, 1);
+    verify('Drew', 'Left', '', 2, 1);
     act('undo');
     verify('Casey', 'Left', 'Second hand', 1, 1);
     act('undo');
-    verify('Drew', 'Right', 'Side out', 1, 0);
+    verify('Drew', 'Right', 'Side out · Choice', 1, 0);
     act('box-left');
-    verify('Drew', 'Left', 'Side out', 1, 0);
+    verify('Drew', 'Left', 'Side out · Choice', 1, 0);
     act('point-away');
-    verify('Drew', 'Right', 'First hand', 2, 0);
+    verify('Drew', 'Right', '', 2, 0);
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;
