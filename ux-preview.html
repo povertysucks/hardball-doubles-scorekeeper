@@ -183,12 +183,44 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .pad .points{font-size:clamp(30px,10dvh,52px)}
  .pad .point-label{font-size:12px}
 }
+
+/* In-play controls: one settings button, centered undo, tap a player to correct service. */
+.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1;grid-row:1}
+.board{grid-column:1;grid-row:2}
+.icon-button{display:inline-grid;place-items:center;flex:none;width:46px;height:46px;min-width:46px;min-height:46px;border-radius:50%;padding:0;line-height:1}
+.settings-button{font-size:27px;color:var(--text)}
+.court-overlay{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:5px;padding:6px 8px 8px}
+.court-undo{justify-self:center;align-self:center;font-size:34px;background:#f1e4d0;color:#4b4031;border:1px solid #9a8366;box-shadow:0 1px 3px #624b2c26}
+.court-undo:disabled{opacity:.45;box-shadow:none}
+.court-overlay .person{min-height:0;text-align:left;cursor:pointer}
+.court-overlay .person:disabled{cursor:default}
+.court-overlay .matrix{align-self:center}
+.setup-undo,.result-undo{background:var(--surface);color:var(--text);border-color:var(--line)}
+.result-undo{justify-self:center}
+.settings-dialog h2{margin-bottom:14px}
+.settings-list{display:grid;gap:8px}
+.settings-list button{text-align:left;min-height:48px}
+.settings-list button:last-child{text-align:center;margin-top:4px}
+.server-confirm{text-align:center;display:grid;gap:5px;margin:18px 0 22px}
+.server-confirm strong{font-size:28px}
+.server-confirm span{color:var(--muted);font-size:14px}
+.danger{background:#9e3748;color:#fff}
+@media (orientation:landscape) and (max-height:510px){
+ .court-overlay{position:relative;grid-template-rows:minmax(0,1fr);padding:4px 7px}
+ .court-overlay .court-undo{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:42px;height:42px;min-width:42px;min-height:42px;font-size:30px}
+ .court-overlay .matrix{column-gap:54px}
+ .settings-button{width:42px;height:42px;min-width:42px;min-height:42px;font-size:24px}
+}
+@media (orientation:portrait) and (max-height:650px){
+ .court-overlay{gap:3px;padding:4px 6px}
+ .court-overlay .court-undo{width:42px;height:42px;min-width:42px;min-height:42px;font-size:30px}
+}
 </style>
 </head>
 <body>
 <div class="shell">
-  <header class="top"><div class="match-meta"><span class="hardball-icon" aria-hidden="true"></span><div class="match-numbers"><strong id="game">Game 1</strong><span id="games" class="game-count">Games 0–0</span></div></div><div class="top-actions"><button class="reset" data-do="teams">Teams</button><button class="reset" data-do="theme">Theme</button><button class="reset" data-do="reset">Reset</button></div></header>
-  <div class="bottom" role="toolbar" aria-label="Scoring adjustments"><button data-do="undo" id="undo">↶ Undo point</button><span class="trial">Practice only · fictional players</span><button data-do="correct" id="correct">Correct service</button></div>
+  <header class="top"><div class="match-meta"><span class="hardball-icon" aria-hidden="true"></span><div class="match-numbers"><strong id="game">Game 1</strong><span id="games" class="game-count">Games 0–0</span></div></div><button type="button" class="icon-button settings-button" data-do="settings" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙︎</span></button></header>
   <main id="board" class="board" aria-label="Live score"></main>
 </div>
 <div id="notice" class="notice" role="status"></div>
@@ -208,18 +240,17 @@ function lastServe(){const snapshot=match.history.at(-1);return snapshot?.game?.
 function person(side,wall,service){
   const i=wall==='left'?match.game.assignments[side].leftReceiver:1-match.game.assignments[side].leftReceiver;
   const active=service?.team===side&&service.server===i;
-  return `<div class="person ${side} ${active?'active':''}" ${active?'aria-label="'+esc(teams[side][i])+' next server"':''}><span class="name">${esc(teams[side][i])}</span><span class="check" aria-hidden="true">${active?'✓':''}</span></div>`;
+  return `<button type="button" class="person ${side} ${active?'active':''}" data-do="server-${side}-${i}" aria-label="${active?'Current server: ':'Change server to '}${esc(teams[side][i])}" ${active?'disabled':''}><span class="name">${esc(teams[side][i])}</span><span class="check" aria-hidden="true">${active?'✓':''}</span></button>`;
 }
+function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><span aria-hidden="true">↶</span></button>`;}
 function renderSetup(){
   document.querySelector('#game').textContent='Game '+(match.results.length+1)+' setup';
   document.querySelector('#games').textContent='Games '+match.gamesWon.home+'–'+match.gamesWon.away;
-  document.querySelector('#undo').disabled=!match.history.length;
-  document.querySelector('#correct').disabled=true;
   const teamPanel=side=>{
     const a=setup.assignments[side], left=a.leftReceiver, right=1-left;
     return `<section class="setup-team ${side}"><h2>${esc(teamNames[side])}</h2><div class="setup-walls"><div class="wall">Left wall</div><div class="wall">Right wall</div><div class="person ${side}">${esc(teams[side][left])}</div><div class="person ${side}">${esc(teams[side][right])}</div></div><button class="swap" data-do="swap-${side}">⇄ Swap walls</button><div class="label">First server</div><div class="setup-first">${[left,right].map(i=>`<button data-do="first-${side}-${i}" class="${a.firstServer===i?'chosen':''}" aria-pressed="${a.firstServer===i}">${esc(teams[side][i])}${a.firstServer===i?' ✓':''}</button>`).join('')}</div></section>`;
   };
-  board.innerHTML=`<section class="setup-panel"><div class="setup-head"><h1>Game ${match.results.length+1} setup</h1><p>Choose walls and first servers.</p></div>${sides.map(teamPanel).join('')}<section class="opening"><div><span class="label">Opening team</span><div class="opening-row">${sides.map(side=>`<button data-do="opening-${side}" class="${setup.openingTeam===side?'chosen':''}" aria-pressed="${setup.openingTeam===side}">${esc(teamNames[side])}</button>`).join('')}</div></div><div><span class="label">Starting box</span><div class="setup-boxes">${['left','right'].map(box=>`<button data-do="startbox-${box}" class="${setup.box===box?'chosen':''}" aria-pressed="${setup.box===box}">${box==='left'?'Left':'Right'}</button>`).join('')}</div></div></section><button class="setup-submit" data-do="start-game" ${!setup.openingTeam||!setup.box?'disabled':''}>Start game</button></section>`;
+  board.innerHTML=`<section class="setup-panel"><div class="setup-head"><h1>Game ${match.results.length+1} setup</h1><p>Choose walls and first servers.</p>${match.history.length?undoControl("setup-undo"):''}</div>${sides.map(teamPanel).join('')}<section class="opening"><div><span class="label">Opening team</span><div class="opening-row">${sides.map(side=>`<button data-do="opening-${side}" class="${setup.openingTeam===side?'chosen':''}" aria-pressed="${setup.openingTeam===side}">${esc(teamNames[side])}</button>`).join('')}</div></div><div><span class="label">Starting box</span><div class="setup-boxes">${['left','right'].map(box=>`<button data-do="startbox-${box}" class="${setup.box===box?'chosen':''}" aria-pressed="${setup.box===box}">${box==='left'?'Left':'Right'}</button>`).join('')}</div></div></section><button class="setup-submit" data-do="start-game" ${!setup.openingTeam||!setup.box?'disabled':''}>Start game</button></section>`;
 }
 function selectOpening(side){
   const previous=setup.openingTeam;
@@ -239,8 +270,6 @@ function render(){
   const last=lastServe();
   document.querySelector('#game').textContent='Game '+match.game.number;
   document.querySelector('#games').textContent='Games '+match.gamesWon.home+'–'+match.gamesWon.away;
-  document.querySelector('#undo').disabled=!match.history.length;
-  document.querySelector('#correct').disabled=!v;
   let inner;
   if(v){
     // Fixed team pads never swap; the serving marker tells the referee which score to call first.
@@ -250,12 +279,12 @@ function render(){
     const handChanged=previous&&previous.team===v.team&&previous.hand!==v.hand;
     const callStatus=choice?'Choice · select box':sideChanged?'SIDE OUT · '+(v.hand===1?'First hand':'Second hand'):handChanged?'Second hand':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
     inner=`<div class="court-wrap"><div class="court serving-${v.team}" aria-label="Court and service box">
-    <div class="court-overlay"><div class="matrix" aria-label="Players by team: Away left, Home right; right-wall players above left-wall players">${['right','left'].map(wall=>['away','home'].map(side=>person(side,wall,v)).join('')).join('')}</div></div>
+    <div class="court-overlay">${undoControl()}<div class="matrix" aria-label="Players by team: Away left, Home right; right-wall players above left-wall players">${['right','left'].map(wall=>['away','home'].map(side=>person(side,wall,v)).join('')).join('')}</div></div>
     <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/>${v.box==='left'?'<text class="box-letter" x="40" y="40">L</text>':''}</svg></button>
     <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>
     <div class="announcement" aria-live="polite"><div class="announcement-hand ${sideChanged?'side-out':''}">${callStatus}</div><div class="announcement-serve"><span class="screen-reader-only">Last served: </span><strong>${last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—'}</strong></div></div>`;
   }else{
-    inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
+    inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${undoControl("result-undo")}${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
   }
   const pad=s=>{const serving=v?.team===s;return `<button data-do="point-${s}" class="pad ${s}${serving?' is-serving':''}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}${serving?'; serving team':''}"><span class="pad-header"><span class="team-label">${esc(teamNames[s])}</span><span class="serve-tag ${serving?'visible':''}" aria-hidden="true">${serving?'SERVING':'&nbsp;'}</span></span><span class="points">${score[s]}</span><span class="point-label">+ Point</span></button>`;};
   board.innerHTML=`<section class="center" aria-label="Service and players">${inner}</section>`+pad('away')+pad('home');
@@ -290,13 +319,44 @@ function chooseTheme(){
 }
 try{setTheme(localStorage.getItem('hardball-preview-theme')||'midnight');}catch{setTheme('midnight');}
 
-function correction(){
-  const v=getService(match);
+
+function showSettings(){
   const dialog=document.createElement('dialog');
-  dialog.innerHTML=`<form><h2>Correct service</h2><label>Server<select name="server">${sides.flatMap(s=>teams[s].map((n,i)=>`<option value="${s}:${i}" ${v.team===s&&v.server===i?'selected':''}>${esc(n)} · ${esc(teamNames[s])}</option>`)).join('')}</select></label><label>Box<select name="box" required><option value="" disabled ${!v.box?'selected':''}>Choose box</option><option value="left" ${v.box==='left'?'selected':''}>Left</option><option value="right" ${v.box==='right'?'selected':''}>Right</option></select></label><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="submit" class="primary">Apply</button></div></form>`;
-  document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.className='settings-dialog';
+  dialog.setAttribute('aria-label','Settings');
+  dialog.innerHTML='<h2>Settings</h2><div class="settings-list"><button type="button" data-setting="teams">Teams</button><button type="button" data-setting="theme">Theme</button><button type="button" data-setting="reset">Reset trial</button><button type="button" data-setting="close">Close</button></div>';
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelectorAll('[data-setting]').forEach(button=>button.onclick=()=>{
+    const setting=button.dataset.setting;
+    dialog.close();
+    if(setting==='teams')editTeams();
+    if(setting==='theme')chooseTheme();
+    if(setting==='reset')confirmReset();
+  });
+  dialog.showModal();
+}
+function confirmReset(){
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-label','Reset trial');
+  dialog.innerHTML='<h2>Reset trial?</h2><p>Clear the current match and start again.</p><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="danger" data-confirm>Reset</button></div>';
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
-  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),[team,i]=f.get('server').split(':');match=correctService(match,{team,server:Number(i),box:f.get('box')});dialog.close();render();};
+  dialog.querySelector('[data-confirm]').onclick=()=>{dialog.close();reset();};
+  dialog.showModal();
+}
+function changeServer(team,server){
+  const v=getService(match);
+  if(!v||v.team===team&&v.server===server)return;
+  const box=v.box??(server===match.game.assignments[team].leftReceiver?'left':'right');
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-label','Change server');
+  dialog.innerHTML=`<h2>Change server?</h2><div class="server-confirm"><strong>${esc(teams[team][server])}</strong><span>${esc(teamNames[team])} · ${box==='left'?'Left':'Right'} service box</span></div><div class="dialog-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="primary" data-confirm>Change server</button></div>`;
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  dialog.querySelector('[data-confirm]').onclick=()=>{match=correctService(match,{team,server,box});dialog.close();render();};
   dialog.showModal();
 }
 function editTeams(){
@@ -312,7 +372,8 @@ document.addEventListener('click',e=>{
   if(!action)return;
   try{
     if(action==='reset'){reset();return;}
-    if(action==='correct'){correction();return;}
+    if(action==='settings'){showSettings();return;}
+    if(action.startsWith('server-')){const [,side,i]=action.split('-');changeServer(side,Number(i));return;}
     if(action==='teams'){editTeams();return;}
     if(action==='theme'){chooseTheme();return;}
     if(action==='setup-next'){beginSetup();return;}
