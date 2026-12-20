@@ -1,4 +1,4 @@
-# Current state — milestone 0.2
+# Current state — milestone 0.3 (app prototype)
 
 ## Documentation baseline · 2026-12-19
 
@@ -21,10 +21,19 @@ R11 confirmed: correct the server and box without changing the score; derive han
 - Manual server correction retains the opening-turn flag only if the chosen server is the opening team's first hand and the exception is still active; the engine accepts an explicit compatible flag for unusual corrections. Confirm any corresponding UI control before adding it.
 - Undo across game boundaries restores the prior game immediately before its last point, discarding subsequent setup that depended on that point.
 
+## Mobile prototype · milestone 0.3
+
+- Added [index.html](index.html), [styles.css](styles.css), and [src/app.mjs](src/app.mjs) on main: partnerships, game setup, two large point buttons, service and receiver display, side-out box selection, correction, undo, results and match history.
+- Implemented browser-local storage for one active/latest match and archived completed matches. New match archives a completed match; discarding an unfinished match requires confirmation. Names and scores are not sent to a server. Unsubmitted setup fields are not persisted.
+- Added [manifest.webmanifest](manifest.webmanifest) and [sw.js](sw.js) for install/offline support. No external libraries or backend. Increment the service-worker cache version when changing static assets.
+- Scoring tests: 14/14 pass; app module syntax checked and all six remote app files verified identical to local source. End-to-end and iPhone layout tests remain pending: local Chromium binary was unavailable. Actual offline and local storage behavior still require device testing.
+- Deployment not confirmed: logged-out GitHub browser could not access repository Pages settings (404). Enable GitHub Pages from main branch root in repository settings, then verify published URL.
+
 ## Next session
 
-1. Review and build the courtside mobile interface on top of the tested engine. Confirm the proposed interface and persistence details in REQUIREMENTS.md.
-2. Deploy for iPhone trial and verify offline behavior, local persistence and manual correction flows in real use.
+1. Enable/verify GitHub Pages deployment (main, root folder). No repository visibility change is requested or required by this plan.
+2. Trial in Safari on iPhone: setup, point recording, side-out/box choice, correction, undo game/match completion, next-game defaults, saved match reload, results archive, offline reload and scoring. Test Add to Home Screen.
+3. Review courtside readability and number of taps; make adjustments before expanding the feature set.
 
 ## Working agreement
 
