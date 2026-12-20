@@ -307,3 +307,47 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
 @media (max-width:420px){.result-card{padding:10px}.result-table th,.result-table td{padding:8px 3px}.result-actions{grid-template-columns:1fr}}
 
 .settings-button[hidden]{display:none}
+
+/* Match details are entered once; the game screen only configures walls and opening service. */
+.new-match-panel{grid-template-columns:1fr;align-content:center;max-width:580px;width:100%;margin:auto}
+.game-setup{grid-area:1/1/-1/-1;display:grid;align-content:start;gap:14px;overflow:auto;padding:4px;min-width:0;min-height:0;width:100%;max-width:960px;margin-inline:auto}
+.game-setup-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game-setup-team{display:grid;grid-template-rows:auto minmax(64px,auto) auto minmax(64px,auto);min-width:0;align-items:stretch}
+.game-setup-team.away{--team-accent:var(--away)}.game-setup-team.home{--team-accent:var(--home)}
+.game-setup-team h2{margin:0 0 10px;text-align:center;min-height:2.4em;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,2.8vw,28px);line-height:1.15;overflow-wrap:anywhere}
+.setup-server{display:grid;grid-template-columns:auto minmax(0,1fr) clamp(20px,3vw,30px);align-items:center;gap:8px;min-width:0;min-height:clamp(68px,11dvh,108px);padding:10px 12px;text-align:left;border:2px solid transparent;border-radius:12px;background:var(--team-accent);color:#fff}
+.setup-server-name{font-size:clamp(15px,2.7vw,25px);font-weight:750;overflow-wrap:anywhere;line-height:1.15}
+.setup-wall{font-size:clamp(11px,1.7vw,15px);font-weight:700;opacity:.82}
+.setup-server.muted-player{background:color-mix(in srgb,var(--team-accent) 35%,var(--surface));border-color:color-mix(in srgb,var(--team-accent) 52%,var(--surface));color:var(--muted)}
+.setup-server.selected{border-color:#fff;box-shadow:0 0 0 1px var(--team-accent)}
+.setup-server .server-marker .hardball-icon{width:100%;border:1.5px solid #fff}
+.setup-swap-row{display:flex;justify-content:center;align-items:center;padding:12px 0}
+.setup-swap{width:56px;height:48px;min-height:48px;display:grid;place-items:center;padding:8px;background:var(--surface);border:2px solid var(--line);border-radius:12px;color:var(--text)}
+.setup-swap svg{width:26px;height:26px;pointer-events:none}
+.setup-swap:active{border-color:var(--focus)}
+.setup-hint{margin:0;text-align:center;color:var(--muted);font-size:14px}
+.game-setup .setup-submit{min-height:54px;color:#fff}
+.teams-dialog{width:min(640px,94vw);max-width:94vw;max-height:90dvh;overflow:auto}
+.teams-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.teams-fields{display:grid;gap:10px;min-width:0}
+.teams-fields h3{margin:0;font-size:18px}
+.teams-fields.away h3{color:var(--away-light)}.teams-fields.home h3{color:var(--home-light)}
+.teams-fields input{width:100%;min-width:0;font-size:16px}
+.teams-note,.form-error{margin:0;font-size:13px;color:var(--muted)}.form-error{color:#f3ca80}.form-error:empty{display:none}
+:root[data-theme="arena"] .form-error{color:#9c3227}
+.scoreboard-card{padding:clamp(10px,2vw,20px)}
+.scoreboard-table th:first-child{width:32%}
+.scoreboard-table tbody th{text-align:left;color:var(--text);font-size:clamp(15px,2.5vw,24px);line-height:1.15;padding:14px 5px;font-weight:750;overflow-wrap:anywhere}
+.scoreboard-table td{font-size:clamp(19px,4vw,36px);padding:14px 3px}
+.scoreboard-table .away{--row-accent:var(--away)}.scoreboard-table .home{--row-accent:var(--home)}
+.scoreboard-table tbody th{box-shadow:inset 4px 0 0 var(--row-accent);padding-left:10px}
+.scoreboard-table .winner-score{background:color-mix(in srgb,var(--row-accent) 30%,var(--surface));font-weight:850}
+.scoreboard-table .games-won{font-weight:850;border-left:1px solid var(--line)}
+.result-actions{grid-template-columns:1fr}
+.result-actions .primary{width:100%}
+@media(max-width:420px){
+ .game-setup-teams{gap:8px}.setup-server{gap:4px;padding:8px;grid-template-columns:auto minmax(0,1fr) 20px}
+ .teams-dialog{padding:12px}.teams-form-grid{gap:8px}.teams-fields label{font-size:13px}
+ .scoreboard-table th:first-child{width:29%}.scoreboard-table th{font-size:12px}
+ .scoreboard-table tbody th{font-size:14px;padding-left:7px}.scoreboard-table td{font-size:19px;padding-inline:2px}
+}
