@@ -73,6 +73,30 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
 .theme-check{font-size:19px;text-align:center}
 .theme-dialog h2{margin-bottom:14px}
 .theme-dialog .close-theme{width:100%;margin-top:12px}
+
+/* One score per team, shown only on the scoring pads. */
+.pad.is-serving{box-shadow:inset 0 0 0 3px #fff}
+.pad-header{display:grid;grid-template-rows:auto 20px;gap:3px;justify-items:center;width:100%;min-width:0}
+.serve-tag{height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.07em;line-height:1;white-space:nowrap;padding:0 8px;border:1px solid transparent;border-radius:5px;color:#fff}
+.serve-tag.visible{background:#0003;border-color:#ffffffcc}
+.court-overlay{grid-template-rows:auto minmax(0,1fr);gap:8px;align-content:center}
+.court-overlay .call{align-self:center}
+.court-overlay .call-status{font-size:clamp(14px,2.1vw,22px);min-height:1.2em}
+.court-overlay .matrix{align-self:center}
+@media (orientation:landscape) and (max-height:510px){
+ .court-overlay{grid-template-columns:minmax(100px,.55fr) minmax(0,1fr);grid-template-rows:1fr}
+ .court-overlay .call-status{font-size:13px}
+ .pad-header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr;align-items:center;gap:5px}
+ .pad-header .team-label{justify-self:center}
+ .serve-tag{font-size:10px;height:17px;min-width:65px;padding:0 5px}
+}
+@media (orientation:portrait) and (max-height:650px){
+ .board{grid-template-rows:minmax(0,1.55fr) minmax(116px,1fr)}
+ .pad{gap:2px;padding:6px 8px}
+ .points{font-size:clamp(36px,9dvh,72px)}
+ .pad-header{gap:1px;grid-template-rows:auto 18px}
+ .serve-tag{height:18px}
+}
 </style>
 </head>
 <body>
@@ -133,24 +157,23 @@ function render(){
   document.querySelector('#correct').disabled=!v;
   let inner;
   if(v){
-    const other=v.team==='home'?'away':'home';
-    // Fixed team pads never swap; central score is ordered for the spoken call.
+    // Fixed team pads never swap; the serving marker tells the referee which score to call first.
     const prev=match.history.at(-1);
     const previous=prev?.game?.number===match.game.number?getService(prev):null;
     const sideChanged=previous&&previous.team!==v.team;
     const handChanged=previous&&previous.team===v.team&&previous.hand!==v.hand;
     const callStatus=choice?'Choice · select box':sideChanged?'SIDE OUT · '+(v.hand===1?'First hand':'Second hand'):handChanged?'Second hand':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
     inner=`<div class="court-wrap"><div class="front">FRONT WALL</div><div class="court serving-${v.team}" aria-label="Court and service box">
-    <div class="court-overlay"><div class="call" aria-live="polite"><div class="label">Score call</div><div class="call-score"><span class="serving">${score[v.team]}</span>–${score[other]}</div><div class="call-status ${sideChanged?'side-out':''}">${callStatus}</div></div>
+    <div class="court-overlay"><div class="call" aria-live="polite"><div class="call-status ${sideChanged?'side-out':''}">${callStatus}</div></div>
     <div class="matrix" aria-label="Players by receiving wall">${sides.map(s=>person(s,'left',v)+person(s,'right',v)).join('')}</div></div>
     <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/></svg></button>
     <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/></svg></button></div></div>
     <div class="last"><span class="label">Last served</span><strong>${last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—'}</strong></div>`;
   }else{
-    inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><h2>${score.home}–${score.away}</h2><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
+    inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
   }
-  const pad=s=>`<button data-do="point-${s}" class="pad ${s}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}"><span class="team-label">${esc(teamNames[s])}</span><span class="points">${score[s]}</span><span class="point-label">+ Point</span></button>`;
-  board.innerHTML=`<section class="center" aria-label="Service and score call">${inner}</section>`+pad('home')+pad('away');
+  const pad=s=>{const serving=v?.team===s;return `<button data-do="point-${s}" class="pad ${s}${serving?' is-serving':''}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}${serving?'; serving team':''}"><span class="pad-header"><span class="team-label">${esc(teamNames[s])}</span><span class="serve-tag ${serving?'visible':''}" aria-hidden="true">${serving?'SERVING':'&nbsp;'}</span></span><span class="points">${score[s]}</span><span class="point-label">+ Point</span></button>`;};
+  board.innerHTML=`<section class="center" aria-label="Service and players">${inner}</section>`+pad('home')+pad('away');
 }
 
 const themes=[
