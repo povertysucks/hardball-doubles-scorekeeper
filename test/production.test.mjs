@@ -9,12 +9,12 @@ let instance=0;
 async function mount(storage){
   const elements=new Map(),handlers={};
   let dialog;
-  const element=()=>({innerHTML:'',textContent:'',disabled:false,hidden:false,setAttribute(){}});
+  const element=()=>({innerHTML:'',textContent:'',disabled:false,hidden:false,dataset:{},setAttribute(){},focus(){}});
   globalThis.document={
     documentElement:{dataset:{}},querySelector(s){if(!elements.has(s))elements.set(s,element());return elements.get(s);},
     addEventListener(e,fn){handlers[e]=fn;},
     body:{append(d){dialog=d;}},
-    createElement(){const el=element(),selectors=new Map();return {...el,querySelector(s){if(!selectors.has(s))selectors.set(s,element());return selectors.get(s);},querySelectorAll(){return [];},addEventListener(){},showModal(){},close(){},remove(){}};}
+    createElement(){const el=element(),selectors=new Map();return {...el,querySelector(s){if(!selectors.has(s))selectors.set(s,element());return selectors.get(s);},querySelectorAll(){return [];},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;},remove(){}};}
   };
   globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
   await import('data:text/javascript;base64,'+Buffer.from(source+'\n// instance '+(++instance)).toString('base64'));
@@ -30,6 +30,8 @@ async function mount(storage){
     confirm:()=>dialog.querySelector('[data-confirm]').onclick(),
     cancel:()=>dialog.querySelector('[data-cancel]').onclick(),
     dialog:()=>dialog,
+    menu:action=>dialog.onclick({target:{closest:s=>s==='[data-menu]'?{dataset:{menu:action}}:null}}),
+    theme:choice=>dialog.onclick({target:{closest:s=>s==='[data-theme-choice]'?{dataset:{themeChoice:choice}}:null}}),
     read:()=>JSON.parse(storage.get(KEY))
   };
 }
@@ -56,11 +58,17 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     assert.equal((app.markup().match(/muted-player/g)||[]).length,3);
     assert.match(app.markup(),/class="setup-server home selected" data-do="opening-player-home-1"/);
     app.act('swap-home'); // explicit choice stays with player after changing walls
-    assert.match(app.markup(),/class="setup-server home selected" data-do="opening-player-home-1"[^>]*><span class="setup-wall">RW/);
+    assert.match(app.markup(),/class="setup-wall-chip" aria-hidden="true">RW<\/span><button[^>]*class="setup-server home selected" data-do="opening-player-home-1"/);
+    assert.match(app.markup(),/Tap a player to serve first/);
+    assert.match(app.markup(),/Swap walls<\/span>/);
+    assert.equal((app.markup().match(/class="racquet-icon"/g)||[]).length,1);
     app.act('start-game');
     assert.equal(getService(app.read().match).serverName,'Jo');
     assert.equal(getService(app.read().match).box,'right');
     assert.match(app.markup(),/class="pad home is-serving"/);
+    assert.equal((app.markup().match(/class="racquet-icon"/g)||[]).length,1);
+    assert.doesNotMatch(app.markup(),/hardball-icon/);
+    assert.match(app.markup(),/class="point-label"><span aria-hidden="true">\+<\/span> Point/);
     app.act('point-away');
     assert.equal(getService(app.read().match).serverName,'Sam');
     assert.equal(getService(app.read().match).box,'right');
@@ -152,9 +160,55 @@ test('production migrates a legacy local match and archive without losing state'
 test('production PWA caches its versioned application assets',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  for(const url of ['./styles.css?v=5','./src/app.mjs?v=5','./manifest.webmanifest','./icon.svg']){
+  for(const url of ['./styles.css?v=6','./src/app.mjs?v=6','./manifest.webmanifest','./icon.svg']){
     assert.ok(html.includes(url));assert.ok(sw.includes(url));
   }
   assert.ok(sw.includes('./src/scoring.mjs?v=5'));
-  assert.ok(sw.includes('hardball-scorekeeper-v5'));
+  assert.ok(sw.includes('hardball-scorekeeper-v6'));
+});
+
+test('Settings navigation preserves parent menus, selected theme and match state',async()=>{
+  const prevDoc=globalThis.document,prevStore=globalThis.localStorage;
+  try{
+    const storage=new Map();
+    const app=await mount(storage);
+    app.submitTeams({home:'Red',home0:'A',home1:'B',away:'Blue',away0:'C',away1:'D'});
+    app.act('opening-player-home-0');app.act('start-game');app.act('point-home');
+    const before=app.read();
+    app.act('settings');
+    assert.equal(app.dialog().dataset.menuPage,'settings');
+    assert.match(app.dialog().innerHTML,/data-menu="options"/);
+    assert.doesNotMatch(app.dialog().innerHTML,/data-menu="theme"/);
+    app.menu('options');
+    assert.equal(app.dialog().dataset.menuPage,'options');
+    assert.match(app.dialog().innerHTML,/data-menu="theme"/);
+    app.menu('theme');
+    assert.equal(app.dialog().dataset.menuPage,'theme');
+    app.theme('slate');
+    assert.equal(storage.get('hardball-scorekeeper-theme'),'slate');
+    assert.equal(app.dialog().dataset.menuPage,'theme');
+    assert.match(app.dialog().innerHTML,/data-theme-choice="slate" aria-pressed="true"/);
+    app.menu('options');
+    assert.equal(app.dialog().dataset.menuPage,'options');
+    assert.match(app.dialog().innerHTML,/Slate/);
+    app.menu('settings');
+    assert.equal(app.dialog().dataset.menuPage,'settings');
+    app.menu('matches');
+    assert.match(app.markup(),/Completed matches/);
+    assert.match(app.markup(),/data-do="back-settings"/);
+    app.act('back-settings');
+    assert.equal(app.dialog().dataset.menuPage,'settings');
+    assert.match(app.markup(),/Award Red point; score 1/);
+    app.menu('teams');
+    assert.match(app.dialog().innerHTML,/data-cancel>Back/);
+    app.cancel();
+    assert.equal(app.dialog().dataset.menuPage,'settings');
+    app.menu('new');
+    assert.match(app.dialog().innerHTML,/Discard unfinished match/);
+    app.cancel();
+    assert.equal(app.dialog().dataset.menuPage,'settings');
+    app.menu('close');
+    assert.equal(app.dialog().open,false);
+    assert.deepEqual(app.read(),before);
+  }finally{globalThis.document=prevDoc;globalThis.localStorage=prevStore;}
 });
