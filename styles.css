@@ -351,3 +351,33 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .scoreboard-table th:first-child{width:29%}.scoreboard-table th{font-size:12px}
  .scoreboard-table tbody th{font-size:14px;padding-left:7px}.scoreboard-table td{font-size:19px;padding-inline:2px}
 }
+
+/* Referee feedback: clear opening instructions, fixed wall chips, and single-tap CTA cues. */
+:root{--action-fill:#e9edf1;--action-ink:#18232f;--action-border:#c7d0da}
+:root[data-theme="arena"]{--action-fill:#303943;--action-ink:#fff;--action-border:#303943}
+.primary,.setup-submit,.game-setup .setup-submit,.new-match-panel .setup-submit,.setup-compact .setup-submit{background:var(--action-fill);color:var(--action-ink);border:1px solid var(--action-border)}
+.setup-prompt{margin:0;text-align:center;font-size:clamp(21px,3vw,31px);font-weight:800;line-height:1.2}
+.setup-choice-row{display:grid;grid-template-columns:clamp(34px,6vw,48px) minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.setup-wall-chip{display:grid;place-items:center;width:100%;height:clamp(34px,6dvh,46px);border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font-size:clamp(12px,1.7vw,15px);font-weight:750}
+.setup-server{grid-template-columns:minmax(0,1fr) clamp(22px,3vw,32px)}
+.setup-swap{width:auto;min-width:0;max-width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;font-size:clamp(12px,1.8vw,16px)}
+.setup-swap svg{width:24px;height:24px;flex:none}
+.setup-swap-row{padding:12px 0}
+.racquet-icon{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.settings-button .hardball-icon{width:70%;border:1.5px solid #d1e3ff}
+.pad .team-label{font-size:clamp(18px,3vw,34px);font-weight:800;line-height:1.13}
+.pad .point-label{display:flex;align-items:center;justify-content:center;gap:5px;width:84%;max-width:320px;min-height:clamp(30px,5dvh,46px);padding:4px 10px;background:#ffffff20;border:1px solid #ffffff85;border-radius:9px;font-size:clamp(15px,2.1vw,22px);font-weight:750;line-height:1}
+.pad .point-label span{font-size:1.2em;line-height:.8}
+.settings-list .menu-option{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.menu-detail{color:var(--muted);font-size:14px}
+.menu-back-row{margin-top:12px}
+@media(max-width:420px){
+ .setup-choice-row{gap:5px}.setup-server{grid-template-columns:minmax(0,1fr) 21px;padding:7px;gap:4px}
+ .setup-swap{padding:6px 8px;font-size:12px;gap:4px}.setup-swap svg{width:20px;height:20px}
+ .pad .team-label{font-size:clamp(17px,4.6vw,21px)}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .game-setup{gap:9px}.setup-prompt{font-size:20px}
+ .pad .team-label{font-size:clamp(14px,3.5dvh,21px)}
+ .pad .point-label{min-height:20px;padding:2px 6px;font-size:12px}
+}
