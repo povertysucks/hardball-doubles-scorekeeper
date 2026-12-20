@@ -65,6 +65,8 @@ UAT interaction simplification: replaced top Teams/Theme/Reset buttons with a se
 
 UAT hardball marker: moved the blue red-dot ball from the header to the active server card, replacing the checkmark. Only one ball is rendered during play, with a white outline for visibility against all themes. Reserve the marker column to avoid card shifts. Simulated side-out, hand transition and undo marker checks and all 14 engine tests passed. Actual device visual review pending.
 
+UAT undo glyph: replaced the hooked Unicode arrow with a conventional counterclockwise circular line icon. Location, hit target, disabled state, accessibility label and undo behaviour are unchanged. Syntax and 14 engine tests passed.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
