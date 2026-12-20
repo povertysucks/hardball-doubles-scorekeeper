@@ -2,7 +2,7 @@
 
 ## Score-pad hierarchy · 2026-12-20
 
-Moved + Point directly below the score number in a vertically centered group. Serving pad keeps full team colour, large digits and white inset outline; receiving pad uses a darker team shade, subtle recessed shadow and 82% size digits with 78% opacity. Both fixed Away/Home pads remain equal-size, fully tappable buttons; emphasis follows current service automatically, including side-out and undo. No change to the scoring engine, match data or menus. All 21 automated tests passed, including both enabled point targets and serving-class transfer on side-out. PWA cache v7 and stylesheet v7; app/scoring module versions unchanged. Local Chromium launch unavailable; real-device visual verification pending.
+Moved + Point directly below the score number in a vertically centered group. Serving pad keeps full team colour, large digits and white inset outline; receiving pad uses a darker team shade, subtle recessed shadow and 82% size digits with 78% opacity. Both fixed Away/Home pads remain equal-size, fully tappable buttons; emphasis follows current service automatically, including side-out and undo. No change to the scoring engine, match data or menus. All 21 automated tests passed, including both enabled point targets and serving-class transfer on side-out. PWA cache v7 and stylesheet v7; app/scoring module versions unchanged. Receiving digits retain at least 5.3:1 contrast across all four themes. Local Chromium launch unavailable; real-device visual verification pending.
 
 ## Referee usability polish · 2026-12-20
 
