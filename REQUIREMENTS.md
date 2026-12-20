@@ -14,10 +14,11 @@
 | R09 | Review completed results. | Individual game scores and overall result are available for manual Club Locker entry. |
 | R10 | Undo the last recorded point. | A single Undo action restores the complete state immediately before that point, including score, serving team, server, hand, service box, and any resulting game or match completion. A side-out box selection made because of the undone point is also reverted. |
 
+| R11 | Correct the current server and service box. | Select any player and left/right box during play without changing the score or fixed assignments. Derive first-hand or second-hand status from the game assignments. |
+
 ## Proposed design (review before implementation)
 - Large one-handed scoring controls and clear service display.
 - Retain point history or equivalent state snapshots to support R10 reliably.
-- Manual server correction with consistent serving-turn state; exact behavior to be agreed.
 - Prepopulate other next-game assignments from previous game; allow changes. Opening-team and opening-server defaults are confirmed in R03.
 - Local persistence for in-progress and completed matches; no cloud backend.
 - Mobile-first PWA on GitHub Pages; test offline behavior on iPhone.
