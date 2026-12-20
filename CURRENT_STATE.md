@@ -53,6 +53,8 @@ UAT colour exploration: added a Theme control to the court-first trial with Midn
 
 UAT single-score refinement: removed the duplicate numeric score call from the court and the duplicate final-game score. The two fixed bottom pads are the sole point-score display. The serving team's pad has an explicit SERVING label and a white inset outline; the marker transfers immediately on side-out while pad locations remain fixed. The court retains the hand/side-out status, player checkmark, service box and last-serve information. All 14 engine tests and a simulated UI test through first hand, second hand, side-out and undo passed. Published/device visual review pending.
 
+UAT server emphasis: inactive court player cards now use a 25% team-colour tint mixed with the court surface, a subdued outline and dark readable labels, while the server retains full team colour, white outline, checkmark and bold name. Applies across all four themes, without changing setup or scoring pads. All 14 engine tests pass; inactive name contrast is at least 5.8:1 across themes. Visual device review pending.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
