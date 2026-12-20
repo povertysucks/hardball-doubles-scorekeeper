@@ -33,7 +33,7 @@ R11 confirmed: correct the server and box without changing the score; derive han
 
 User reports Pages is ready for feedback. The primary courtside context is a small iPad resting on the referee's lap; point entry precedes announcing the score. Focus on glance time, one tap per ordinary rally, stable scoring targets, and no scrolling during play. Assistant selected landscape-first, with responsive portrait fallback, at the user's request.
 
-Confirmed visual preferences: fixed receiving-wall columns (one Home and one Away player per wall), a checkmark on the current server's name, a highlighted service box without an S marker, and persistent last recorded serve information. Use the minimal court primarily for box selection. Score call display orders serving team first (official 2024 rules G17), while Home/Away score pads stay fixed.
+Confirmed visual preferences: fixed receiving-wall columns (one Home and one Away player per wall), a checkmark on the current server's name, a highlighted service box without an S marker, and persistent last recorded serve information. Use the minimal court primarily for box selection. Official 2024 rules G17 require the serving team's score to be announced first. Home/Away score pads stay fixed; the latest UAT design marks the serving pad explicitly instead of repeating the score call.
 
 [ux-preview.html](ux-preview.html) is a separate interactive practice prototype using the unchanged scoring engine, fictional players, no persistence or offline guarantee, and visual game setup with one-tap wall swaps, independent first-server selection, opening-team choice and starting-box selection. The existing main app is unchanged. Source syntax checked; all 14 scoring tests passed. Browser/iPad usability and published preview URL not yet verified. Do not substitute the trial UI for the main application until reviewed.
 
@@ -50,6 +50,8 @@ UAT court-centric refinement: score call, hand/side-out status and four fixed wa
 UAT thumb-reach refinement: moved the court above the two fixed Home/Away point pads in both portrait and landscape. Undo and Correct service are now above the court so the large scoring pads occupy the bottom of the screen. Court overlay and scoring engine remain unchanged. All 14 engine tests pass; actual iPad layout/ergonomics pending user review.
 
 UAT colour exploration: added a Theme control to the court-first trial with Midnight (cobalt/crimson, default), Arena (navy/gold, light), Slate (plum/steel), and Original (green/orange). Theme choice changes pads, player labels, serving score, service-box highlight and surrounding surfaces without changing the layout or match state. Theme preference alone is saved locally when storage is available. Score-pad white-text contrast exceeds 4.5:1 for all options; 14 engine tests and simulated theme-switch/continued-scoring checks passed. Final palette and real-device visual review remain open.
+
+UAT single-score refinement: removed the duplicate numeric score call from the court and the duplicate final-game score. The two fixed bottom pads are the sole point-score display. The serving team's pad has an explicit SERVING label and a white inset outline; the marker transfers immediately on side-out while pad locations remain fixed. The court retains the hand/side-out status, player checkmark, service box and last-serve information. All 14 engine tests and a simulated UI test through first hand, second hand, side-out and undo passed. Published/device visual review pending.
 
 ## Next session
 
