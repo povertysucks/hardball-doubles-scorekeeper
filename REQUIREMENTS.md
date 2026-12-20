@@ -13,7 +13,6 @@
 | R08 | Complete games and matches. | Game ends at 15; match ends at three game wins. |
 | R09 | Review completed results. | Individual game scores and overall result are available for manual Club Locker entry. |
 | R10 | Undo the last recorded point. | A single Undo action restores the complete state immediately before that point, including score, serving team, server, hand, service box, and any resulting game or match completion. A side-out box selection made because of the undone point is also reverted. |
-
 | R11 | Correct the current server and service box. | Select any player and left/right box during play without changing the score or fixed assignments. Derive first-hand or second-hand status from the game assignments. |
 
 ## Proposed design (review before implementation)
