@@ -94,6 +94,35 @@ export function correctService(state, { team, server, box, openingTurn }) {
   return { ...state, game };
 }
 
+// The simplified scorer does not ask for the receiving team's designated first server.
+// Correct an unplayed opening service or the first incoming service without losing first-hand status.
+export function correctServiceBeforeRally(state, { team, server, box }) {
+  require(state.status === 'playing', 'Service can only be corrected during play');
+  require(validSide(team) && validPlayer(server) && validBox(box), 'Choose valid server and box');
+  const game = copy(state.game);
+  if (game.score.home === 0 && game.score.away === 0) {
+    const previousOpening = game.openingTeam;
+    game.openingTeam = team;
+    if (previousOpening !== team) {
+      game.assignments[previousOpening].firstServer = 1 - game.assignments[previousOpening].leftReceiver;
+    }
+    game.assignments[team].firstServer = server;
+    game.service = { team, hand: 1, box, openingTurn: true };
+    return { ...state, game };
+  }
+  const previous = state.history.at(-1);
+  const prior = previous?.game;
+  const firstIncoming = game.openingTeam !== team && game.service.team === team &&
+    prior?.number === game.number && prior.service?.openingTurn && prior.service.team !== team &&
+    game.score[team] === prior.score[team] + 1;
+  if (firstIncoming) {
+    game.assignments[team].firstServer = server;
+    game.service = { team, hand: 1, box, openingTurn: false };
+    return { ...state, game };
+  }
+  return correctService(state, { team, server, box });
+}
+
 export function recordPoint(state, winner) {
   require(state.status === 'playing', 'No game in progress');
   require(validSide(winner), 'Invalid point winner');
