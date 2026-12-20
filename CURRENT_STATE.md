@@ -37,6 +37,8 @@ Confirmed visual preferences: fixed receiving-wall columns (one Home and one Awa
 
 [ux-preview.html](ux-preview.html) is a separate interactive practice prototype using the unchanged scoring engine, fictional players, no persistence or offline guarantee, and simplified next-game setup. The existing main app is unchanged. Source syntax checked; all 14 scoring tests passed. Browser/iPad usability and published preview URL not yet verified. Do not substitute the trial UI for the main application until reviewed.
 
+R12 confirmed: add team names. The landscape trial has editable Home/Away names via the Teams control; the assigned wall layout and engine are unaffected. The final app should collect names during match setup and retain them with saved results. This trial does not persist names.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
