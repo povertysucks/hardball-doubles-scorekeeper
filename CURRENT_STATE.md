@@ -35,9 +35,11 @@ User reports Pages is ready for feedback. The primary courtside context is a sma
 
 Confirmed visual preferences: fixed receiving-wall columns (one Home and one Away player per wall), a checkmark on the current server's name, a highlighted service box without an S marker, and persistent last recorded serve information. Use the minimal court primarily for box selection. Score call display orders serving team first (official 2024 rules G17), while Home/Away score pads stay fixed.
 
-[ux-preview.html](ux-preview.html) is a separate interactive practice prototype using the unchanged scoring engine, fictional players, no persistence or offline guarantee, and simplified next-game setup. The existing main app is unchanged. Source syntax checked; all 14 scoring tests passed. Browser/iPad usability and published preview URL not yet verified. Do not substitute the trial UI for the main application until reviewed.
+[ux-preview.html](ux-preview.html) is a separate interactive practice prototype using the unchanged scoring engine, fictional players, no persistence or offline guarantee, and visual game setup with one-tap wall swaps, independent first-server selection, opening-team choice and starting-box selection. The existing main app is unchanged. Source syntax checked; all 14 scoring tests passed. Browser/iPad usability and published preview URL not yet verified. Do not substitute the trial UI for the main application until reviewed.
 
 R12 confirmed: add team names. The landscape trial has editable Home/Away names via the Teams control; the assigned wall layout and engine are unaffected. The final app should collect names during match setup and retain them with saved results. This trial does not persist names.
+
+The scorekeeper approved visual wall swaps in game setup. Wall assignments carry forward to subsequent games; opening-team and first-server defaults follow R03. A local simulated DOM-action smoke test passed for setup, side-out, undo and next-game defaults; actual iPad visual testing remains pending.
 
 ## Next session
 
