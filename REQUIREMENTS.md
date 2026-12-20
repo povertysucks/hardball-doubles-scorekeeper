@@ -12,10 +12,11 @@
 | R07 | Override service box. | Correct the box without changing the score. |
 | R08 | Complete games and matches. | Game ends at 15; match ends at three game wins. |
 | R09 | Review completed results. | Individual game scores and overall result are available for manual Club Locker entry. |
+| R10 | Undo the last recorded point. | A single Undo action restores the complete state immediately before that point, including score, serving team, server, hand, service box, and any resulting game or match completion. A side-out box selection made because of the undone point is also reverted. |
 
 ## Proposed design (review before implementation)
 - Large one-handed scoring controls and clear service display.
-- Undo restores prior score and service state; retain event history for reliable corrections.
+- Retain point history or equivalent state snapshots to support R10 reliably.
 - Manual server correction with consistent serving-turn state; exact behavior to be agreed.
 - Prepopulate other next-game assignments from previous game; allow changes. Opening-team and opening-server defaults are confirmed in R03.
 - Local persistence for in-progress and completed matches; no cloud backend.
