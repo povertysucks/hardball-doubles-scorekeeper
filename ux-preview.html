@@ -228,6 +228,57 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .court-overlay .person{grid-template-columns:minmax(0,1fr) 19px}
 }
 .undo-glyph{width:66%;height:66%;display:block;pointer-events:none}
+
+/* Quick game setup: team names and ordered wall assignments, one opening-team decision. */
+.setup-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px;align-content:start}
+.setup-compact .setup-team{padding:11px;gap:8px}
+.setup-team-name-label{font-size:12px;color:var(--muted);font-weight:700}
+.setup-team-heading{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:6px}
+.setup-team-input{width:100%;min-width:0;font-size:18px;font-weight:750;padding:8px}
+.setup-team.away .setup-team-input{border-color:var(--away)}
+.setup-team.home .setup-team-input{border-color:var(--home)}
+.swap-icon{width:42px;min-width:42px;height:44px;padding:8px;display:grid;place-items:center}
+.swap-icon svg{width:24px;height:24px;pointer-events:none}
+.setup-player-list{display:grid;gap:6px}
+.setup-player-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:5px;align-items:center}
+.setup-player-row .wall{font-size:11px;text-align:left}
+.setup-player-input,.setup-player-name{width:100%;min-width:0;color:#fff;font-weight:650;border-radius:8px;padding:8px;min-height:44px;font-size:16px;border:1px solid transparent;overflow:hidden;text-overflow:ellipsis}
+.setup-player-name{display:flex;align-items:center}
+.setup-player-input.away,.setup-player-name.away{background:var(--away-muted)}
+.setup-player-input.home,.setup-player-name.home{background:var(--home-muted)}
+.setup-player-input::placeholder{color:#fffc}
+.setup-compact .setup-opening{display:grid;grid-template-columns:1fr;gap:13px;padding:12px}
+.opening-question h2{font-size:19px;margin:0 0 8px}
+.opening-option{display:grid;gap:3px;text-align:center;padding:9px;min-height:60px;min-width:0;overflow-wrap:anywhere}
+.opening-option strong{font-size:17px}
+.opening-option span{font-size:13px;color:inherit;opacity:.85}
+.opening-option.away:not(.chosen){border-color:var(--away)}
+.opening-option.home:not(.chosen){border-color:var(--home)}
+.opening-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.optional-order{color:var(--muted);font-size:13px}
+.optional-order summary{cursor:pointer;padding:5px 0}
+.optional-order[open] .setup-first{margin-top:5px}
+.setup-undo-row{grid-column:1/-1;display:flex;justify-content:center}
+.setup-compact .setup-submit{min-height:52px}
+@media(max-width:600px) and (orientation:portrait){
+ .setup-compact{gap:8px}
+ .setup-compact .setup-team{padding:8px;gap:6px}
+ .setup-team-heading{grid-template-columns:minmax(0,1fr) 36px;gap:4px}
+ .setup-team-input{font-size:16px;padding:6px}
+ .swap-icon{width:36px;min-width:36px;height:44px;padding:5px}
+ .setup-player-row{grid-template-columns:30px minmax(0,1fr);gap:3px}
+ .setup-player-row .wall{font-size:10px}
+ .setup-player-input,.setup-player-name{font-size:16px;padding:6px}
+ .setup-compact .setup-opening{padding:9px;gap:9px}
+ .opening-controls{gap:7px}
+ .opening-option{min-height:54px;padding:7px}
+ .opening-option strong{font-size:15px}
+}
+@media(max-width:360px){
+ .setup-player-row{grid-template-columns:minmax(0,1fr)}
+ .setup-player-row .wall{font-size:10px;text-align:left}
+ .setup-team-heading{grid-template-columns:minmax(0,1fr) 34px;gap:3px}
+}
 </style>
 </head>
 <body>
@@ -238,16 +289,19 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
 <div id="notice" class="notice" role="status"></div>
 <script type="module">
 import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox,correctService,undoPoint} from './src/scoring.mjs';
-const teams={home:['Alex','Blake'],away:['Casey','Drew']};
+const examplePlayers={home:['Alex','Blake'],away:['Casey','Drew']};
+const teams={home:[...examplePlayers.home],away:[...examplePlayers.away]};
 const sides=['home','away'];
 const teamNames={home:'Home',away:'Away'};
 let match;
 let setup=null;
 const firstEdited=new Set();
+let boxEdited=false;
 const board=document.querySelector('#board');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function beginSetup(){setup=gameDefaults(match);firstEdited.clear();if(!match.results.length){for(const side of sides)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;}render();}
-function reset(){match=createMatch(teams);beginSetup();}
+function syncStartingBox(){if(!setup.openingTeam||boxEdited)return;const a=setup.assignments[setup.openingTeam];setup.box=a.firstServer===a.leftReceiver?'left':'right';}
+function beginSetup(){setup=gameDefaults(match);firstEdited.clear();boxEdited=false;for(const side of sides)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();render();}
+function reset(){for(const side of sides)for(let i=0;i<2;i++)if(!teams[side][i].trim())teams[side][i]=examplePlayers[side][i];match=createMatch(teams);beginSetup();}
 function lastServe(){const snapshot=match.history.at(-1);return snapshot?.game?.number===match.game.number?getService(snapshot):null;}
 function person(side,wall,service){
   const i=wall==='left'?match.game.assignments[side].leftReceiver:1-match.game.assignments[side].leftReceiver;
@@ -255,24 +309,56 @@ function person(side,wall,service){
   return `<button type="button" class="person ${side} ${active?'active':''}" data-do="server-${side}-${i}" aria-label="${active?'Current server: ':'Change server to '}${esc(teams[side][i])}" ${active?'disabled':''}><span class="name">${esc(teams[side][i])}</span><span class="server-marker" aria-hidden="true">${active?'<span class="hardball-icon"></span>':''}</span></button>`;
 }
 function undoControl(extra=""){return `<button type="button" class="icon-button court-undo ${extra}" data-do="undo" aria-label="Undo last point" title="Undo last point" ${match.history.length?'':'disabled'}><svg class="undo-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v5h5"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/></svg></button>`;}
+
+function canStart(){return !!(setup?.openingTeam&&setup?.box&&sides.every(side=>teams[side].every(name=>name.trim())));}
+function refreshSetupNames(){
+  if(!setup)return;
+  for(const side of sides){
+    const label=document.querySelector(`[data-opening-label="${side}"]`);
+    if(label)label.textContent=teamNames[side];
+    const openingPlayer=document.querySelector(`[data-opening-player="${side}"]`);
+    if(openingPlayer)openingPlayer.textContent=teams[side][setup.assignments[side].firstServer]||'Enter player name';
+    for(let i=0;i<2;i++){
+      const label=document.querySelector(`[data-first-label="${side}-${i}"]`);
+      if(label)label.textContent=teams[side][i]||'Enter player name';
+    }
+  }
+  const button=document.querySelector('[data-do="start-game"]');
+  if(button)button.disabled=!canStart();
+}
 function renderSetup(){
   document.querySelector('#game').textContent='Game '+(match.results.length+1)+' setup';
   document.querySelector('#games').textContent='Games '+match.gamesWon.home+'–'+match.gamesWon.away;
+  const visualOrder=['away','home'];
   const teamPanel=side=>{
     const a=setup.assignments[side], left=a.leftReceiver, right=1-left;
-    return `<section class="setup-team ${side}"><h2>${esc(teamNames[side])}</h2><div class="setup-walls"><div class="wall">Left wall</div><div class="wall">Right wall</div><div class="person ${side}">${esc(teams[side][left])}</div><div class="person ${side}">${esc(teams[side][right])}</div></div><button class="swap" data-do="swap-${side}">⇄ Swap walls</button><div class="label">First server</div><div class="setup-first">${[left,right].map(i=>`<button data-do="first-${side}-${i}" class="${a.firstServer===i?'chosen':''}" aria-pressed="${a.firstServer===i}">${esc(teams[side][i])}${a.firstServer===i?' ✓':''}</button>`).join('')}</div></section>`;
+    const playerRow=(wall,i)=>`<div class="setup-player-row"><span class="wall">${wall}</span>${match.status==='setup'? `<input class="setup-player-input ${side}" data-player-side="${side}" data-player-index="${i}" value="${esc(teams[side][i])}" maxlength="40" aria-label="${side==='home'?'Home':'Away'} ${wall.toLowerCase()}-wall player" placeholder="Player name" autocomplete="off">`:`<div class="setup-player-name ${side}">${esc(teams[side][i])}</div>`}</div>`;
+    return `<section class="setup-team ${side}"><label class="setup-team-name-label">${side==='home'?'Home':'Away'} team</label><div class="setup-team-heading"><input class="setup-team-input" data-team-name="${side}" value="${esc(teamNames[side])}" maxlength="32" aria-label="${side==='home'?'Home':'Away'} team name" placeholder="${side==='home'?'Home':'Away'}" autocomplete="off"><button type="button" class="swap-icon" data-do="swap-${side}" aria-label="Swap ${side} players' walls" title="Swap walls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v16m-4-4 4 4 4-4M16 21V5m-4 4 4-4 4 4"/></svg></button></div><div class="setup-player-list">${playerRow('Right',right)}${playerRow('Left',left)}</div></section>`;
   };
-  board.innerHTML=`<section class="setup-panel"><div class="setup-head"><h1>Game ${match.results.length+1} setup</h1><p>Choose walls and first servers.</p>${match.history.length?undoControl("setup-undo"):''}</div>${sides.map(teamPanel).join('')}<section class="opening"><div><span class="label">Opening team</span><div class="opening-row">${sides.map(side=>`<button data-do="opening-${side}" class="${setup.openingTeam===side?'chosen':''}" aria-pressed="${setup.openingTeam===side}">${esc(teamNames[side])}</button>`).join('')}</div></div><div><span class="label">Starting box</span><div class="setup-boxes">${['left','right'].map(box=>`<button data-do="startbox-${box}" class="${setup.box===box?'chosen':''}" aria-pressed="${setup.box===box}">${box==='left'?'Left':'Right'}</button>`).join('')}</div></div></section><button class="setup-submit" data-do="start-game" ${!setup.openingTeam||!setup.box?'disabled':''}>Start game</button></section>`;
+  const firstChoices=side=>{
+    const a=setup.assignments[side],left=a.leftReceiver,right=1-left;
+    return `<div class="setup-first">${[right,left].map(i=>`<button data-do="first-${side}-${i}" class="${a.firstServer===i?'chosen':''}" aria-pressed="${a.firstServer===i}"><span data-first-label="${side}-${i}">${esc(teams[side][i])||'Enter player name'}</span>${a.firstServer===i?' ✓':''}</button>`).join('')}</div>`;
+  };
+  const opening=setup.openingTeam;
+  const receiving=opening==='home'?'away':'home';
+  board.innerHTML=`<section class="setup-panel setup-compact">${match.history.length?`<div class="setup-undo-row">${undoControl("setup-undo")}</div>`:''}${visualOrder.map(teamPanel).join('')}<section class="opening setup-opening"><div class="opening-question"><h2>Who serves first?</h2><div class="opening-row">${visualOrder.map(side=>`<button data-do="opening-${side}" class="opening-option ${side} ${opening===side?'chosen':''}" aria-pressed="${opening===side}"><strong data-opening-label="${side}">${esc(teamNames[side])}</strong><span data-opening-player="${side}">${esc(teams[side][setup.assignments[side].firstServer])||'Enter player name'}</span></button>`).join('')}</div></div>${opening?`<div class="opening-controls"><div><span class="label">Opening server</span>${firstChoices(opening)}</div><div><span class="label">Starting box</span><div class="setup-boxes">${['left','right'].map(box=>`<button data-do="startbox-${box}" class="${setup.box===box?'chosen':''}" aria-pressed="${setup.box===box}">${box==='left'?'Left':'Right'}</button>`).join('')}</div></div></div><details class="optional-order" ${firstEdited.has(receiving)?'open':''}><summary>Receiving team's first server (optional)</summary>${firstChoices(receiving)}</details>`:''}</section><button class="setup-submit" data-do="start-game" ${canStart()?'':'disabled'}>Start game</button></section>`;
 }
 function selectOpening(side){
-  const previous=setup.openingTeam;
-  if(previous===side)return;
-  if(match.results.length){
-    if(previous&&!firstEdited.has(previous))setup.assignments[previous].firstServer=match.game.assignments[previous].firstServer;
-    if(!firstEdited.has(side))setup.assignments[side].firstServer=gameDefaults(match,side).assignments[side].firstServer;
-  }
-  setup.openingTeam=side;
+  if(setup.openingTeam===side)return;
+  setup.openingTeam=side;boxEdited=false;syncStartingBox();
 }
+document.addEventListener('input',e=>{
+  if(!setup)return;
+  const field=e.target;
+  if(field.dataset.teamName){
+    const side=field.dataset.teamName;
+    teamNames[side]=field.value.trim()||(side==='home'?'Home':'Away');
+    refreshSetupNames();
+  }else if(field.dataset.playerSide&&match.status==='setup'){
+    teams[field.dataset.playerSide][Number(field.dataset.playerIndex)]=field.value.trim();
+    refreshSetupNames();
+  }
+});
 function render(){
   if(setup){renderSetup();return;}
   const v=getService(match);
@@ -390,11 +476,11 @@ document.addEventListener('click',e=>{
     if(action==='teams'){editTeams();return;}
     if(action==='theme'){chooseTheme();return;}
     if(action==='setup-next'){beginSetup();return;}
-    if(action.startsWith('swap-')){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(!match.results.length&&!firstEdited.has(side))setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;}
-    if(action.startsWith('first-')){const [,side,index]=action.split('-');setup.assignments[side].firstServer=Number(index);firstEdited.add(side);}
+    if(action.startsWith('swap-')){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(!firstEdited.has(side))setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();}
+    if(action.startsWith('first-')){const [,side,index]=action.split('-');setup.assignments[side].firstServer=Number(index);firstEdited.add(side);syncStartingBox();}
     if(action.startsWith('opening-'))selectOpening(action.slice(8));
-    if(action.startsWith('startbox-'))setup.box=action.slice(9);
-    if(action==='start-game'){match=startGame(match,setup);setup=null;}
+    if(action.startsWith('startbox-')){setup.box=action.slice(9);boxEdited=true;}
+    if(action==='start-game'){if(!canStart())return;if(match.status==='setup')match=createMatch(teams);match=startGame(match,setup);setup=null;}
     if(action==='undo'){match=undoPoint(match);setup=null;}
     if(action.startsWith('point-')){
       match=recordPoint(match,action.slice(6));
