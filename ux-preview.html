@@ -97,6 +97,23 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .pad-header{gap:1px;grid-template-rows:auto 18px}
  .serve-tag{height:18px}
 }
+
+/* Referee announcement: read hand, last serve, then the two point totals. */
+.court-wrap{grid-template-rows:minmax(0,1fr);gap:0}
+.court-overlay{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;align-content:center}
+.court-overlay .matrix{align-self:center}
+.box-letter{fill:#fff;font-family:inherit;font-size:30px;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.announcement{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:2px;justify-items:center;text-align:center;min-width:0;line-height:1.16}
+.announcement-hand{font-weight:700;color:var(--muted);font-size:clamp(14px,2vw,22px)}
+.announcement-hand.side-out{font-weight:850;color:var(--focus)}
+.announcement-serve{color:var(--text);font-size:clamp(17px,2.8vw,28px);min-width:0;max-width:100%}
+.announcement-serve strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.screen-reader-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media (orientation:landscape) and (max-height:510px){
+ .announcement{padding-top:3px;gap:1px}
+ .announcement-hand{font-size:12px}
+ .announcement-serve{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -163,12 +180,11 @@ function render(){
     const sideChanged=previous&&previous.team!==v.team;
     const handChanged=previous&&previous.team===v.team&&previous.hand!==v.hand;
     const callStatus=choice?'Choice · select box':sideChanged?'SIDE OUT · '+(v.hand===1?'First hand':'Second hand'):handChanged?'Second hand':v.openingTurn?'Opening hand':v.hand===1?'First hand':'Second hand';
-    inner=`<div class="court-wrap"><div class="front">FRONT WALL</div><div class="court serving-${v.team}" aria-label="Court and service box">
-    <div class="court-overlay"><div class="call" aria-live="polite"><div class="call-status ${sideChanged?'side-out':''}">${callStatus}</div></div>
-    <div class="matrix" aria-label="Players by receiving wall">${sides.map(s=>person(s,'left',v)+person(s,'right',v)).join('')}</div></div>
-    <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/></svg></button>
-    <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/></svg></button></div></div>
-    <div class="last"><span class="label">Last served</span><strong>${last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—'}</strong></div>`;
+    inner=`<div class="court-wrap"><div class="court serving-${v.team}" aria-label="Court and service box">
+    <div class="court-overlay"><div class="matrix" aria-label="Players by receiving wall">${sides.map(s=>person(s,'left',v)+person(s,'right',v)).join('')}</div></div>
+    <button class="box left ${choice?'choice':v.box==='left'?'selected '+v.team:''}" data-do="box-left" aria-label="Select left service box" aria-pressed="${v.box==='left'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><path d="M0 0 H100 A100 100 0 0 1 0 100 Z"/>${v.box==='left'?'<text class="box-letter" x="40" y="40">L</text>':''}</svg></button>
+    <button class="box right ${choice?'choice':v.box==='right'?'selected '+v.team:''}" data-do="box-right" aria-label="Select right service box" aria-pressed="${v.box==='right'}"><svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMin meet" aria-hidden="true"><path d="M100 0 H0 A100 100 0 0 0 100 100 Z"/>${v.box==='right'?'<text class="box-letter" x="60" y="40">R</text>':''}</svg></button></div></div>
+    <div class="announcement" aria-live="polite"><div class="announcement-hand ${sideChanged?'side-out':''}">${callStatus}</div><div class="announcement-serve"><span class="screen-reader-only">Last served: </span><strong>${last?esc(last.serverName)+' · '+(last.box==='left'?'Left':'Right'):'—'}</strong></div></div>`;
   }else{
     inner=`<div class="game-done"><div class="label">${complete?'Match complete':'Game complete'}</div><div>${complete?'Match winner': 'Game winner'}: ${esc(teamNames[match.results.at(-1).winner])}</div><div>Last served: ${last?esc(last.serverName)+' · '+esc(last.box):'—'}</div>${complete?'<button data-do="reset">Start new trial</button>':'<button data-do="setup-next">Set up next game</button>'}</div>`;
   }
