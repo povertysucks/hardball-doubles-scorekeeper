@@ -1,4 +1,12 @@
-# Current state — milestone 0.3 (app prototype)
+# Current state — milestone 1.0 (production UI)
+
+## Production release · 2026-12-20
+
+The user approved the court-first UX for production. The GitHub Pages root [scorekeeper](index.html) now uses the approved design: Away left/Home right, blue red-dot server marker, quarter-circle L/R service selection, compact side-out/second-hand status, centered undo, direct server correction with confirmation, muted receiving score, and settings menu. New matches start with blank player names (no fictional trial players). The games-won display and results columns follow the same Away–Home order as the scoring pads.
+
+The original storage key and match/archive structure are retained and extended with team names; original saved matches and archived results remain readable with default Home/Away labels. The current match is saved after points, undo, service correction and team-name changes. Completed games/matches show all game scores for Club Locker entry; a new match archives the last completed match and requires explicit confirmation to discard an unfinished match. Settings provides access to saved matches, team names, theme, and new match. No server or account is required. The separate UX trial remains available for practice, with no live-match storage.
+
+PWA manifest retained, service-worker cache bumped to v4, and main stylesheet/module URLs versioned so existing cached assets do not override the new interface. All 18 automated tests passed (14 unchanged engine, 1 trial UI, 3 production tests for match lifecycle/persistence, legacy data, and PWA asset consistency). Production deployment and actual iPad/iPhone offline/install testing are separate checks; browser-local storage is device/browser-specific.
 
 ## Documentation baseline · 2026-12-19
 
@@ -79,8 +87,8 @@ UAT score hierarchy: removed the visible SERVING pill and its reserved header ro
 
 ## Next session
 
-1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
-2. After user approval, revise the main UI while preserving the independent engine and local match history. Test real match setup, game/match completion, saved match reload, results, offline operation and Add to Home Screen on iPad/iPhone.
+1. Verify the root production URL and use the scorekeeper on a real iPad match. Test Add to Home Screen, offline reload and saved-match recovery on actual iPad/iPhone; monitor for defects.
+2. Record any referee usability feedback and keep the scoring engine independent. Preserve local data compatibility and increment the PWA cache version on static release changes.
 
 ## Working agreement
 
