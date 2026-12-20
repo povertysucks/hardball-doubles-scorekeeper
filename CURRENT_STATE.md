@@ -67,6 +67,8 @@ UAT hardball marker: moved the blue red-dot ball from the header to the active s
 
 UAT undo glyph: replaced the hooked Unicode arrow with a conventional counterclockwise circular line icon. Location, hit target, disabled state, accessibility label and undo behaviour are unchanged. Syntax and 14 engine tests passed.
 
+UAT side-out announcement: on an actual side-out, the two-line announcement now reads Side out / incoming server · Choice (no first-hand or wall call). The preselected next-service box remains visually highlighted and directly overridable, without a mandatory confirmation. After another rally, restore the usual hand/last-serve announcement. Identifies an actual side-out from the preceding rally's score and service state to avoid false side-out calls after manual correction. All 14 engine tests and simulated opening/regular side-outs, box override, normal points, second hand, undo and manual correction passed.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
