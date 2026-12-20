@@ -49,6 +49,8 @@ UAT court-centric refinement: score call, hand/side-out status and four fixed wa
 
 UAT thumb-reach refinement: moved the court above the two fixed Home/Away point pads in both portrait and landscape. Undo and Correct service are now above the court so the large scoring pads occupy the bottom of the screen. Court overlay and scoring engine remain unchanged. All 14 engine tests pass; actual iPad layout/ergonomics pending user review.
 
+UAT colour exploration: added a Theme control to the court-first trial with Midnight (cobalt/crimson, default), Arena (navy/gold, light), Slate (plum/steel), and Original (green/orange). Theme choice changes pads, player labels, serving score, service-box highlight and surrounding surfaces without changing the layout or match state. Theme preference alone is saved locally when storage is available. Score-pad white-text contrast exceeds 4.5:1 for all options; 14 engine tests and simulated theme-switch/continued-scoring checks passed. Final palette and real-device visual review remain open.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
