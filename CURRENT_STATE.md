@@ -29,11 +29,18 @@ R11 confirmed: correct the server and box without changing the score; derive han
 - Scoring tests: 14/14 pass; app module syntax checked and all six remote app files verified identical to local source. End-to-end and iPhone layout tests remain pending: local Chromium binary was unavailable. Actual offline and local storage behavior still require device testing.
 - Deployment not confirmed: logged-out GitHub browser could not access repository Pages settings (404). Enable GitHub Pages from main branch root in repository settings, then verify published URL.
 
+## Referee UX review · landscape trial
+
+User reports Pages is ready for feedback. The primary courtside context is a small iPad resting on the referee's lap; point entry precedes announcing the score. Focus on glance time, one tap per ordinary rally, stable scoring targets, and no scrolling during play. Assistant selected landscape-first, with responsive portrait fallback, at the user's request.
+
+Confirmed visual preferences: fixed receiving-wall columns (one Home and one Away player per wall), a checkmark on the current server's name, a highlighted service box without an S marker, and persistent last recorded serve information. Use the minimal court primarily for box selection. Score call display orders serving team first (official 2024 rules G17), while Home/Away score pads stay fixed.
+
+[ux-preview.html](ux-preview.html) is a separate interactive practice prototype using the unchanged scoring engine, fictional players, no persistence or offline guarantee, and simplified next-game setup. The existing main app is unchanged. Source syntax checked; all 14 scoring tests passed. Browser/iPad usability and published preview URL not yet verified. Do not substitute the trial UI for the main application until reviewed.
+
 ## Next session
 
-1. Enable/verify GitHub Pages deployment (main, root folder). No repository visibility change is requested or required by this plan.
-2. Trial in Safari on iPhone: setup, point recording, side-out/box choice, correction, undo game/match completion, next-game defaults, saved match reload, results archive, offline reload and scoring. Test Add to Home Screen.
-3. Review courtside readability and number of taps; make adjustments before expanding the feature set.
+1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
+2. After user approval, revise the main UI while preserving the independent engine and local match history. Test real match setup, game/match completion, saved match reload, results, offline operation and Add to Home Screen on iPad/iPhone.
 
 ## Working agreement
 
