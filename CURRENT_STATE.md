@@ -1,4 +1,10 @@
-# Current state — milestone 1.1 (streamlined setup and results)
+# Current state — milestone 1.2 (referee usability polish)
+
+## Referee usability polish · 2026-12-20
+
+User selected white strung diagonal racquet icon A for the active server in both game setup and live scoring. The blue red-dot hardball is now the Settings button (existing accessible Settings name and touch target). Setup displays a prominent Tap a player to serve first instruction above team/player cards, fixed separate RW/LW chips beside each name, and a bordered Swap walls icon/text button with the existing vertical touch buffer. The names change slots while wall chips stay fixed. Primary workflow buttons use a neutral high-contrast colour instead of a team colour; scoring team names are larger and + Point has an inset CTA treatment while the whole score pad remains tappable. Receiving digit opacity and player dimming remain unchanged.
+
+Settings now contains Teams, Matches, Options, New match, and Close. Options contains Theme; theme choice applies immediately and stays open for comparison. Back and Escape in Theme/Options navigate to parent menu. Back from Matches restores the previous scoring/setup/result screen and Settings dialog, while Resume match/View result returns directly. Teams Back and cancelled new-match confirmation return to Settings when opened there. Archived results return to Matches. Added automated settings navigation regression coverage; all 21 tests passed. Scoring engine, data format, and separate trial unchanged. PWA cache v6 versions application JS/CSS; unchanged scoring module retains v5 URL. Actual iPad/airplane-mode testing remains pending.
 
 ## Referee feedback release · 2026-12-20
 
