@@ -1,8 +1,8 @@
-# Current state — milestone 0.1
+# Current state — milestone 0.2
 
 ## Documentation baseline · 2026-12-19
 
-GitHub read and write access verified. The four project documents are the starting point for review. No application code or automated tests yet.
+GitHub read and write access verified. The four project documents are the starting point for review. At that checkpoint, no application code or automated tests existed.
 
 ## Rules review · 2026-12-19
 
@@ -12,10 +12,19 @@ Cross-checked the core scoring rules against the official 2024 US Squash and Squ
 
 R10 confirmed: a single Undo button reverses the most recent point and restores its complete preceding scoring and service state, including side-outs and game or match completion.
 
+R11 confirmed: correct the server and box without changing the score; derive hand from the game assignments.
+
+## Standalone scoring engine · milestone 0.2
+
+- [src/scoring.mjs](src/scoring.mjs): dependency-free JavaScript module with serializable state, fixed partnerships, game setup, point scoring, service-box selection/correction, match results, and point undo.
+- [test/scoring.test.mjs](test/scoring.test.mjs): 14 automated tests passed locally using Node.js 24. Run from repository root with `node --test`. Both remote files were verified identical to the locally tested files.
+- Manual server correction retains the opening-turn flag only if the chosen server is the opening team's first hand and the exception is still active; the engine accepts an explicit compatible flag for unusual corrections. Confirm any corresponding UI control before adding it.
+- Undo across game boundaries restores the prior game immediately before its last point, discarding subsequent setup that depended on that point.
+
 ## Next session
 
-1. Review [requirements](REQUIREMENTS.md) with the scorekeeper. Agree manual server correction behaviour.
-2. After review, implement and test the scoring engine independently of the interface, including opening side-out after multiple consecutive points and second-hand box alternation. Then build and trial the mobile screen on iPhone.
+1. Review and build the courtside mobile interface on top of the tested engine. Confirm the proposed interface and persistence details in REQUIREMENTS.md.
+2. Deploy for iPhone trial and verify offline behavior, local persistence and manual correction flows in real use.
 
 ## Working agreement
 
