@@ -61,6 +61,8 @@ UAT team-column revision: user superseded the earlier receiving-wall columns. Pl
 
 UAT proportions: simplified the outer court panel, enlarged the player cards and score digits, tightened spacings, made the announcement a distinct compact band, adjusted the court service-area proportion to 40%, and placed header and correction controls on one row on wide landscape displays. Added a small schematic blue hardball with a red dot next to the game header. Layout remains responsive, team columns/pads fixed, and scoring logic unchanged. Source syntax and header IDs checked; 14 engine tests passed. Actual iPad/small-phone viewport verification pending.
 
+UAT interaction simplification: replaced top Teams/Theme/Reset buttons with a settings gear and menu; reset now requires confirmation from that menu. Removed the separate Correct service button. Tap a non-serving player card and confirm Change server; current box is retained (or defaults to that player's wall if no box exists), with direct court-box override unchanged. Undo is now an enlarged centered icon at the top of the court, and remains available in game-complete/next-game setup. No new scoring logic; 14 engine tests plus simulated settings, theme, reset confirmation, direct server confirmation/cancel, retained score/box, and cross-game undo passed. Device visual review pending.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
