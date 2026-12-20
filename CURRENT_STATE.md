@@ -4,11 +4,14 @@
 
 GitHub read and write access verified. The four project documents are the starting point for review. No application code or automated tests yet.
 
+## Rules review · 2026-12-19
+
+Cross-checked the core scoring rules against the official 2024 US Squash and Squash Canada rulebooks. Confirmed the opening-turn exception and service-box alternation when the second hand takes over. The official next-game serving choice differs from the previous specification; reconciled with the scorekeeper: default to the previous game winner and the opening team's previous-game right-wall receiver as first server, with editable game-start overrides. Updated S05–S06 and R03 accordingly.
+
 ## Next session
 
-1. Review [the scoring example](SCORING_RULES.md#worked-example-provisional-test-fixture) and verify the rules against US Squash and Squash Canada. Check the first side-out after several opening points and the box used when a partner takes over. Flag any discrepancy before changing the specification.
-2. Review [requirements](REQUIREMENTS.md) with the scorekeeper. Decide how undo should work after a side-out or a game-winning point.
-3. After review, test the scoring engine independently of the interface. Then build and trial the mobile screen on iPhone.
+1. Review [requirements](REQUIREMENTS.md) with the scorekeeper. Decide how undo should work after a side-out or a game-winning point and agree manual server correction behaviour.
+2. After review, implement and test the scoring engine independently of the interface, including opening side-out after multiple consecutive points and second-hand box alternation. Then build and trial the mobile screen on iPhone.
 
 ## Working agreement
 
