@@ -41,6 +41,8 @@ R12 confirmed: add team names. The landscape trial has editable Home/Away names 
 
 The scorekeeper approved visual wall swaps in game setup. Wall assignments carry forward to subsequent games; opening-team and first-server defaults follow R03. A local simulated DOM-action smoke test passed for setup, side-out, undo and next-game defaults; actual iPad visual testing remains pending.
 
+The court illustration now uses quarter-circle service boxes next to the short line and side walls, consistent with the [official US Squash court diagram](https://ussquash.org/wp-content/uploads/2020/07/Hardball-Doubles-Court-Dimensions-copy.pdf). Diagram is schematic rather than to scale to preserve legibility; both rear halves remain tappable during box selection. No scoring logic changed.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
