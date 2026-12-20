@@ -45,6 +45,8 @@ The court illustration now uses quarter-circle service boxes next to the short l
 
 Side-out UAT feedback: the mandatory box-choice tap interrupted flow and its text cue was too subtle. Updated the landscape trial to preselect the incoming team's designated first server and that player's own receiving wall, show a prominent side-out status, and keep both service-box halves directly tappable for override. Game-one first-server defaults follow the right-wall player unless manually overridden. All 14 engine tests and a simulated UI-action test for automatic side-out, left-wall override, continued scoring and undo passed. The original app and scoring engine are unchanged.
 
+UAT court-centric refinement: score call, hand/side-out status and four fixed wall-assignment player labels are overlaid on the front portion of the court. Removed visible left/right headings and service-box words; the highlighted quarter circle and spatial layout convey the box. Accessible service-box names remain; last recorded serve remains separately visible. Scoring pads remain fixed outside the court. All 14 scoring tests and the simulated side-out UI smoke test passed; visual device testing pending.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
