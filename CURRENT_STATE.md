@@ -1,4 +1,10 @@
-# Current state — milestone 1.0 (production UI)
+# Current state — milestone 1.1 (streamlined setup and results)
+
+## Referee feedback release · 2026-12-20
+
+User approved splitting match details from game configuration. New match opens a single modal for two nonblank team names and four named players; modal-only name corrections preserve player indexes, receiving walls and scoring history/Undo snapshots. The live setup screen shows team names without Away/Home headers, RW/LW cards with one active hardball marker and three muted cards after selection, and a bordered 56×48 px swap button with 12 px vertical buffer. First-entered player defaults to RW for new matches; each game may change walls. Any player may be selected as opening server, and later games preselect the previous winner's current RW. The starting box defaults to the selected player's wall and is directly correctable during play. Removed separate opening-service/receiving-first-server controls; the other team defaults to its RW. Before the first game rally or receiving team's initial service turn, direct server correction records the actual first-hand designation, preserving the opening exception, score, receiving walls and normal subsequent hand transitions. Ordinary service correction is unchanged.
+
+Game/match completion and archived results now use a large team-by-game scoreboard with win totals, not winner narration. Existing storage key, archives and prior match compatibility retained. PWA cache and versioned assets bumped to v5, including the scoring module. All 20 automated tests passed (16 engine, 1 trial UX, 3 production tests). The standalone trial is unchanged. Actual iPad and offline validation remain pending.
 
 ## Production release · 2026-12-20
 
