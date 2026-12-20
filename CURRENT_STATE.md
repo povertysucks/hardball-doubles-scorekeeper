@@ -47,6 +47,8 @@ Side-out UAT feedback: the mandatory box-choice tap interrupted flow and its tex
 
 UAT court-centric refinement: score call, hand/side-out status and four fixed wall-assignment player labels are overlaid on the front portion of the court. Removed visible left/right headings and service-box words; the highlighted quarter circle and spatial layout convey the box. Accessible service-box names remain; last recorded serve remains separately visible. Scoring pads remain fixed outside the court. All 14 scoring tests and the simulated side-out UI smoke test passed; visual device testing pending.
 
+UAT thumb-reach refinement: moved the court above the two fixed Home/Away point pads in both portrait and landscape. Undo and Correct service are now above the court so the large scoring pads occupy the bottom of the screen. Court overlay and scoring engine remain unchanged. All 14 engine tests pass; actual iPad layout/ergonomics pending user review.
+
 ## Next session
 
 1. Review the landscape UX trial on the iPad, including ordinary points, second hand, side-out box selection, score-call order, undo and correction. Compare against the existing app; prioritize usability and no scrolling before expanding features.
