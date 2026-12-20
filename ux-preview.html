@@ -114,11 +114,80 @@ button:focus-visible,select:focus-visible{outline-color:var(--focus)}
  .announcement-hand{font-size:12px}
  .announcement-serve{font-size:15px}
 }
+
+/* Balanced courtside proportions: compact controls, strong player/score typography. */
+.shell{gap:8px}
+.top{gap:8px}
+.match-meta{display:flex;align-items:center;gap:7px;min-width:0}
+.match-numbers{display:grid;gap:2px;line-height:1.05;min-width:0}
+.match-numbers strong{font-size:clamp(14px,1.8vw,20px);white-space:nowrap}
+.match-numbers .game-count{font-size:clamp(12px,1.4vw,15px);white-space:nowrap}
+.hardball-icon{position:relative;flex:none;display:block;width:clamp(24px,3vw,32px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,#80b6f5 0%,#3b77d3 30%,#2459b2 62%,#14346c 100%);border:1px solid #95b9ff66;box-shadow:inset 0 -2px 4px #0b204933}
+.hardball-icon::after{content:"";position:absolute;left:57%;top:46%;width:23%;aspect-ratio:1;border-radius:50%;background:#ef3949;box-shadow:0 0 0 .5px #9a1e2e66}
+.top-actions{gap:5px;flex:none}
+.top-actions button{min-height:40px;padding:7px 10px}
+.bottom{gap:8px}
+.bottom button{min-height:44px}
+.bottom .trial{display:none}
+.board{grid-template-rows:minmax(0,1.40fr) minmax(116px,1fr);gap:8px}
+.center{background:transparent;border:0;padding:0;gap:7px;border-radius:0}
+.court{border-radius:10px;grid-template-rows:60% 40%}
+.court::before,.court::after{top:60%}
+.court-overlay{padding:8px}
+.court-overlay .matrix{align-self:center;height:min(100%,clamp(88px,17dvh,166px));grid-template-rows:repeat(2,minmax(0,1fr));gap:7px 9px;align-items:stretch}
+.court-overlay .person{min-height:0;height:100%;font-size:clamp(16px,2.3vw,26px);padding:6px 11px;border-radius:9px}
+.court-overlay .person .check{font-size:clamp(21px,2.5vw,28px)}
+.announcement{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 10px;gap:2px}
+.announcement-hand{font-size:clamp(14px,2vw,20px)}
+.announcement-serve{font-size:clamp(19px,3vw,28px)}
+.pad{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;justify-content:stretch;gap:3px;padding:10px 8px}
+.pad .points{font-size:clamp(44px,13.5dvh,132px);line-height:.98}
+.pad .point-label{font-size:clamp(15px,2.2vw,23px)}
+.pad-header{gap:3px}
+@media (orientation:landscape) and (min-width:850px){
+ .shell{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);column-gap:14px}
+ .top{grid-row:1;grid-column:1}
+ .bottom{grid-row:1;grid-column:2;justify-content:flex-end}
+ .board{grid-row:2;grid-column:1/-1}
+ .match-meta{gap:10px}
+ .match-numbers{display:flex;align-items:baseline;gap:14px}
+ .top-actions button{min-height:44px}
+}
+@media (orientation:portrait) and (max-width:420px){
+ .top-actions button{padding:6px 8px}
+ .match-meta{gap:5px}
+ .top{gap:5px}
+}
+@media (orientation:portrait) and (max-height:650px){
+ .board{grid-template-rows:minmax(0,1.40fr) minmax(116px,1fr)}
+ .court-overlay .matrix{height:min(100%,clamp(60px,15dvh,105px));gap:4px 6px}
+ .court-overlay .person{font-size:15px;padding:3px 7px}
+ .announcement{padding:5px 8px}
+ .pad{padding:7px 8px}
+ .pad .points{font-size:clamp(37px,10dvh,68px)}
+}
+@media (orientation:landscape) and (max-height:510px){
+ .shell{gap:5px}
+ .top-actions button{min-height:34px;padding:4px 9px}
+ .bottom button{min-height:36px;padding:5px 9px}
+ .board{grid-template-rows:minmax(0,1.65fr) minmax(76px,1fr);gap:5px}
+ .center{gap:4px}
+ .court-overlay{padding:4px 7px}
+ .court-overlay .matrix{height:min(100%,clamp(48px,15dvh,80px));gap:3px 7px}
+ .court-overlay .person{font-size:13px;padding:2px 7px;border-radius:6px}
+ .court-overlay .person .check{font-size:17px}
+ .announcement{padding:3px 7px;gap:1px}
+ .announcement-hand{font-size:12px}
+ .announcement-serve{font-size:15px}
+ .pad{padding:5px 8px;gap:1px}
+ .pad .points{font-size:clamp(30px,10dvh,52px)}
+ .pad .point-label{font-size:12px}
+}
 </style>
 </head>
 <body>
 <div class="shell">
-  <header class="top"><strong id="game">Game 1</strong><span id="games" class="game-count">Games 0–0</span><div class="top-actions"><button class="reset" data-do="teams">Teams</button><button class="reset" data-do="theme">Theme</button><button class="reset" data-do="reset">Reset</button></div></header>
+  <header class="top"><div class="match-meta"><span class="hardball-icon" aria-hidden="true"></span><div class="match-numbers"><strong id="game">Game 1</strong><span id="games" class="game-count">Games 0–0</span></div></div><div class="top-actions"><button class="reset" data-do="teams">Teams</button><button class="reset" data-do="theme">Theme</button><button class="reset" data-do="reset">Reset</button></div></header>
   <div class="bottom" role="toolbar" aria-label="Scoring adjustments"><button data-do="undo" id="undo">↶ Undo point</button><span class="trial">Practice only · fictional players</span><button data-do="correct" id="correct">Correct service</button></div>
   <main id="board" class="board" aria-label="Live score"></main>
 </div>
