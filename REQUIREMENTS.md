@@ -8,7 +8,7 @@
 | R03 | Initialize service. | Tap any player to select the game-one opening server; in later games preselect the previous winner's RW. Allow any other player selection and wall swaps. Default starting service box to selected player's wall; direct override during play. |
 | R04 | Record a point for either team. | Score and service state update according to SCORING_RULES.md. |
 | R05 | Handle side-out. | Automatically select incoming team's designated first server and default the service box to that player's assigned receiving wall. Allow immediate box override without mandatory confirmation or extra point-entry tap. |
-| R06 | Display current score and service state. | Scorekeeper can identify server via the white racquet marker and the service box at every serve; full score pads are tappable with a visible + Point CTA. |
+| R06 | Display current score and service state. | Scorekeeper can identify server via the white racquet marker and the service box at every serve; full equal-size score pads remain tappable with a visible + Point CTA just below each score. Serving digits are larger and brighter, with a full-colour outlined pad; receiving pad is visibly recessed and muted without reducing its tap area. |
 | R07 | Override service box. | Tap the desired service box directly to correct it without changing the score. |
 | R08 | Complete games and matches. | Game ends at 15; match ends at three game wins. |
 | R09 | Review completed results. | A team-by-game scoreboard with wins column is displayed at game/match completion and in match history, for manual Club Locker entry. |
