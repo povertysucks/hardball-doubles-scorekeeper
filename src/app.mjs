@@ -1,4 +1,5 @@
 import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox,correctServiceBeforeRally,undoPoint} from './scoring.mjs?v=5';
+import {pointHistory,boxLetter,buildExports} from './history.mjs?v=8';
 const KEY='hardball-doubles-scorekeeper-v1';
 const sides=['home','away'];
 const visualOrder=['away','home'];
@@ -10,6 +11,10 @@ let teams=emptyPlayers();
 let teamNames=emptyNames();
 let match=null;
 let archive=[];
+let matchMeta=null;
+const newId=()=>globalThis.crypto.randomUUID();
+const freshMeta=()=>({id:newId(),createdAt:new Date().toISOString(),completedAt:null});
+const legacyMeta=()=>({id:newId(),createdAt:null,completedAt:null});
 let screen='match';
 let setup=null;
 let openingEdited=false;
@@ -22,7 +27,7 @@ function inform(message){
   noticeTimer=setTimeout(()=>{notice.textContent='';},4500);
 }
 function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify({match,teamNames,archive}));}
+  try{localStorage.setItem(KEY,JSON.stringify({match,teamNames,archive,matchMeta}));}
   catch{inform('Unable to save on this device. Keep this page open.');}
 }
 function defaultPendingBox(){
@@ -38,11 +43,18 @@ function restore(){
     if(!raw)return;
     const saved=JSON.parse(raw);
     if(!Array.isArray(saved.archive)||!('match' in saved))throw new Error('Invalid saved data');
-    archive=saved.archive;
+    let migrated=false;
+    archive=saved.archive.map(entry=>{
+      if(entry.id)return entry;
+      migrated=true;return {...entry,...legacyMeta()};
+    });
     match=saved.match;
+    matchMeta=match?(saved.matchMeta?.id?saved.matchMeta:legacyMeta()):null;
+    if(match&&!saved.matchMeta?.id)migrated=true;
     teamNames=match?normalizeNames(saved.teamNames):emptyNames();
     if(match)teams=structuredClone(match.teams);
-    if(match&&getService(match)?.box===null){defaultPendingBox();persist();}
+    if(match&&getService(match)?.box===null){defaultPendingBox();migrated=true;}
+    if(migrated)persist();
   }catch{inform('Saved data could not be read on this device.');}
 }
 function syncStartingBox(){
@@ -62,8 +74,8 @@ function beginSetup(){
   syncStartingBox();render();
 }
 function startNewMatch(){
-  if(match?.status==='complete')archive.unshift({match,teamNames:{...teamNames},date:new Date().toISOString()});
-  match=null;teams=emptyPlayers();teamNames=emptyNames();setup=null;screen='match';persist();render();editTeams();
+  if(match?.status==='complete')archive.unshift({match,teamNames:{...teamNames},...matchMeta,date:new Date().toISOString()});
+  match=null;matchMeta=null;teams=emptyPlayers();teamNames=emptyNames();setup=null;screen='match';persist();render();editTeams();
 }
 function newMatch(fromSettings=false){
   if(match&&match.status!=='complete'){
@@ -118,14 +130,19 @@ function renderResults(m,names,archived=false){
   document.querySelector('#games').textContent='';
   board.innerHTML=`<section class="results-panel" aria-label="Match results"><div class="result-card scoreboard-card">${resultTable(m,names)}</div><div class="result-actions">${archived?'<button class="primary" data-do="matches">Back to matches</button>':`<button class="primary" data-do="${complete?'new-match':'setup-next'}">${complete?'New match':'Set up next game'}</button>${undoControl("result-undo")}`}</div></section>`;
 }
+function exportEntries(){
+  return [...archive.map(e=>({...e,teamNames:normalizeNames(e.teamNames)})),...(match?[{match,teamNames:normalizeNames(teamNames),...matchMeta}]:[])];
+}
+const hasExportData=()=>exportEntries().some(e=>e.match.results.length||e.match.history.length);
 function renderHistory(){
   document.querySelector('#game').textContent='Matches';
   document.querySelector('#games').textContent='';
   const summary=match?`<div class="result-card"><h2>${match.status==='complete'?'Latest match':'Current match'}</h2>${resultTeams(match,teamNames)}${resultTable(match,teamNames)}<button class="primary" data-do="back">${match.status==='complete'?'View result':'Resume match'}</button></div>`:'';
-  board.innerHTML=`<section class="results-panel" aria-label="Matches"><button class="result-back" data-do="back-settings">Back</button>${summary}<h2>Completed matches</h2>${archive.length?archive.map((entry,i)=>{const names=normalizeNames(entry.teamNames);return `<button class="archive-entry" data-do="archive-${i}"><strong>${esc(names.away)} vs ${esc(names.home)}</strong><span>${entry.match.teams.away.map(esc).join(' / ')} vs ${entry.match.teams.home.map(esc).join(' / ')}</span><small>${entry.match.gamesWon.away}–${entry.match.gamesWon.home} · ${esc(new Date(entry.date).toLocaleDateString())}</small></button>`;}).join(''):'<p class="results-muted">No archived matches yet.</p>'}<button data-do="new-match">New match</button><p class="results-muted">Matches are stored on this device only.</p></section>`;
+  board.innerHTML=`<section class="results-panel" aria-label="Matches"><div class="matches-toolbar"><button class="result-back" data-do="back-settings">Back</button><button data-do="export-history" ${hasExportData()?'':'disabled'}>Export</button></div>${summary}<h2>Completed matches</h2>${archive.length?archive.map((entry,i)=>{const names=normalizeNames(entry.teamNames);return `<button class="archive-entry" data-do="archive-${i}"><strong>${esc(names.away)} vs ${esc(names.home)}</strong><span>${entry.match.teams.away.map(esc).join(' / ')} vs ${entry.match.teams.home.map(esc).join(' / ')}</span><small>${entry.match.gamesWon.away}–${entry.match.gamesWon.home} · ${esc(new Date(entry.completedAt||entry.date).toLocaleDateString())}</small></button>`;}).join(''):'<p class="results-muted">No archived matches yet.</p>'}<button data-do="new-match">New match</button><p class="results-muted">Matches are stored on this device only.</p></section>`;
 }
 function render(){
   document.querySelector('[data-do="settings"]').hidden=screen!=='match';
+  document.querySelector('[data-do="point-history"]').hidden=screen!=='match'||!!setup||match?.status!=='playing';
   board.setAttribute('aria-label',screen==='history'?'Matches':screen.startsWith('archive:')?'Match result':setup||!match||match.status==='setup'?'Game setup':match.status==='playing'?'Live score':'Match results');
   if(screen==='history'){renderHistory();return;}
   if(screen.startsWith('archive:')){const entry=archive[Number(screen.slice(8))];renderResults(entry.match,normalizeNames(entry.teamNames),true);return;}
@@ -153,6 +170,55 @@ function render(){
   }
   const pad=s=>{const serving=v?.team===s;return `<button data-do="point-${s}" class="pad ${s}${serving?' is-serving':v?' is-receiving':''}" ${!v||choice?'disabled':''} aria-label="Award ${esc(teamNames[s])} point; score ${score[s]}${serving?'; serving team':''}"><span class="pad-header"><span class="team-label">${esc(teamNames[s])}</span></span><span class="points">${score[s]}</span><span class="point-label"><span aria-hidden="true">+</span> Point</span></button>`;};
   board.innerHTML=`<section class="center" aria-label="Service and players">${inner}</section>`+pad('away')+pad('home');
+}
+
+// History is a modal over live scoring: no point, box, server or match state is changed.
+function showPointHistory(){
+  const serve=match&&getService(match);
+  if(screen!=='match'||setup||!serve)return;
+  const rows=pointHistory(match,match.game.number).reverse();
+  const dialog=document.createElement('dialog');
+  dialog.className='point-history-dialog';
+  dialog.setAttribute('aria-label','Game '+match.game.number+' point history');
+  const scoreCell=(row,side)=>`<td class="history-score ${side}${row.winner===side?' won-point':''}">${row.winner===side?'<span class="screen-reader-only">Point won: </span>':''}${row[side+'Score']}</td>`;
+  const list=rows.length?`<div class="history-scroll"><table class="history-table" aria-label="Recorded points, most recent first"><thead><tr><th scope="col">Point</th><th scope="col">Server</th><th scope="col">Box</th><th scope="col" class="away">${esc(teamNames.away)}</th><th scope="col" class="home">${esc(teamNames.home)}</th></tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${row.point}</th><td><span class="history-server ${row.serverTeam}">${esc(row.server)}</span></td><td class="history-box">${row.box||'—'}</td>${scoreCell(row,'away')}${scoreCell(row,'home')}</tr>`).join('')}</tbody></table></div><p class="history-note">Highlighted score = point won. Scores shown after each point.</p>`:'<p class="history-empty">No points recorded in this game yet.</p>';
+  dialog.innerHTML=`<div class="history-heading"><h2>Game ${match.game.number} · Point history</h2><button type="button" data-close-history>Close</button></div><div class="history-current"><div><span>Next serve</span><strong>${esc(serve.serverName)} · ${boxLetter(serve.box)||'Choice'}</strong></div><div class="history-current-scores">${visualOrder.map(s=>`<div class="${s}"><span>${esc(teamNames[s])}</span><strong>${match.game.score[s]}</strong></div>`).join('')}</div></div>${rows.length?'<p class="history-note">Most recent point first</p>':''}${list}`;
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('[data-close-history]').onclick=()=>dialog.close();
+  dialog.showModal();
+}
+
+function downloadCsv(kind,csv){
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='hardball-'+kind+'-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Keep the object URL alive long enough for Safari's download handling.
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function showExportHistory(){
+  if(screen!=='history')return;
+  const data=buildExports(exportEntries());
+  const dialog=document.createElement('dialog');
+  dialog.className='export-dialog';
+  dialog.setAttribute('aria-label','Export match history');
+  dialog.innerHTML=`<h2>Export match history</h2><p class="history-note">All matches saved on this device, including the current match. Files are generated locally.</p><div class="export-choices"><button type="button" data-export="games" ${data.games.count?'':'disabled'}><strong>Match results (.csv)</strong><span>${data.games.count} completed game${data.games.count===1?'':'s'}</span></button><button type="button" data-export="points" ${data.points.count?'':'disabled'}><strong>Point history (.csv)</strong><span>${data.points.count} recorded point${data.points.count===1?'':'s'}</span></button></div><button type="button" class="export-close" data-close-export>Close</button>`;
+  document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.querySelector('[data-close-export]').onclick=()=>dialog.close();
+  dialog.onclick=e=>{
+    const kind=e.target.closest('[data-export]')?.dataset.export;
+    if((kind==='games'||kind==='points')&&data[kind].count){
+      try{downloadCsv(kind==='games'?'match-results':'point-history',data[kind].csv);}
+      catch{inform('Unable to download this file.');}
+    }
+  };
+  dialog.showModal();
 }
 
 const themes=[
@@ -260,7 +326,7 @@ function editTeams(fromSettings=false){
       dialog.querySelector('.form-error').textContent='Enter both team names and all four player names.';return;
     }
     teamNames=names;teams=players;
-    if(!match)match=createMatch(teams);
+    if(!match){match=createMatch(teams);matchMeta=freshMeta();}
     else{
       // Only names change; sequence, score and player indexes remain intact, including Undo snapshots.
       match={...match,teams:structuredClone(teams),history:match.history.map(s=>({...s,teams:structuredClone(teams)}))};
@@ -279,6 +345,8 @@ document.addEventListener('click',e=>{
     if(action==='back-settings'){screen='match';render();showSettings();return;}
     if(action.startsWith('archive-')){screen='archive:'+action.slice(8);render();return;}
     if(action==='settings'){showSettings();return;}
+    if(action==='point-history'){showPointHistory();return;}
+    if(action==='export-history'){showExportHistory();return;}
     if(action.startsWith('server-')){const [,side,i]=action.split('-');changeServer(side,Number(i));return;}
     if(action==='teams'){editTeams();return;}
     if(action==='theme'){showSettings('theme');return;}
@@ -286,9 +354,10 @@ document.addEventListener('click',e=>{
     if(action.startsWith('swap-')&&setup){const side=action.slice(5);setup.assignments[side].leftReceiver=1-setup.assignments[side].leftReceiver;if(side!==setup.openingTeam||!openingEdited)setup.assignments[side].firstServer=1-setup.assignments[side].leftReceiver;syncStartingBox();}
     if(action.startsWith('opening-player-')&&setup){const [,,side,index]=action.split('-');selectOpeningPlayer(side,Number(index));}
     if(action==='start-game'){if(!canStart())return;if(!match||match.status==='setup')match=createMatch(teams);match=startGame(match,setup);setup=null;persist();}
-    if(action==='undo'){match=undoPoint(match);setup=null;screen='match';defaultPendingBox();persist();}
+    if(action==='undo'){match=undoPoint(match);if(matchMeta&&match.status!=='complete')matchMeta.completedAt=null;setup=null;screen='match';defaultPendingBox();persist();}
     if(action.startsWith('point-')){
       match=recordPoint(match,action.slice(6));
+      if(match.status==='complete'&&matchMeta&&!matchMeta.completedAt)matchMeta.completedAt=new Date().toISOString();
       defaultPendingBox();persist();
     }
     if(action.startsWith('box-')){match=setServiceBox(match,action.slice(4));persist();}

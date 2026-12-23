@@ -17,6 +17,9 @@
 | R12 | Name each team. | Enter both nonblank team names in the match-details modal; display on game setup, fixed scoring pads and match results. Existing legacy records without team names continue to display Home or Away. Team names remain associated with the partnership throughout the match. |
 | R13 | Configure app options. | Settings is accessible via the blue hardball button; Options contains Theme and accommodates future settings. Back returns to the parent menu, and explicit Resume match or Close returns to play. |
 
+| R14 | Review recorded points during play. | One-tap History button opens a read-only current-game modal, newest point first, with the next serve, current score, recorded pre-point server and box, and post-point fixed Away/Home scores. Visually highlight the point winner. Close returns to play; undo removes the reversed point. |
+| R15 | Export match history locally. | Matches → Export offers CSV completed-game results and recorded-point history from current/latest and archived matches, using stable match IDs, known dates and match status. Include actual game wall assignments and score/winner; point export includes recorded server, side, hand, box and score/winner. No data upload or import. |
+
 ## Proposed design (review before implementation)
 - Large one-handed scoring controls and clear service display.
 - Retain point history or equivalent state snapshots to support R10 reliably.
@@ -27,4 +30,4 @@
 - Separate scoring engine from interface; automated tests trace to scoring rule IDs.
 
 ## Out of scope
-Commercial features, accounts, Club Locker integration, league administration, video/tactical analytics, detailed officiating or point classifications.
+Commercial features, accounts, Club Locker integration, league administration, video/tactical analytics, detailed officiating or point classifications, importing match history.

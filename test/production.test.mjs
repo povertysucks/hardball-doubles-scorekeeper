@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {createMatch,startGame,gameDefaults,recordPoint,getService,setServiceBox} from '../src/scoring.mjs';
 
 const KEY='hardball-doubles-scorekeeper-v1';
-const source=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8').replace("'./scoring.mjs?v=5'",JSON.stringify(new URL('../src/scoring.mjs',import.meta.url).href));
+const source=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8').replace("'./scoring.mjs?v=5'",JSON.stringify(new URL('../src/scoring.mjs',import.meta.url).href)).replace("'./history.mjs?v=8'",JSON.stringify(new URL('../src/history.mjs',import.meta.url).href));
 let instance=0;
 async function mount(storage){
   const elements=new Map(),handlers={};
@@ -49,6 +49,7 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     assert.match(app.dialog().querySelector('.form-error').textContent,/Enter both team names/);
     app.submitTeams(values);
     assert.equal(app.read().match.status,'setup');
+    const meta=app.read().matchMeta;assert.ok(meta.id);assert.ok(meta.createdAt);
     assert.match(app.markup(),/Racquets/);
     assert.match(app.markup(),/>RW</);
     assert.match(app.markup(),/>LW</);
@@ -117,6 +118,7 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     app.act('setup-next');app.act('start-game');
     for(let i=0;i<15;i++)app.act('point-away');
     assert.equal(app.read().match.status,'complete');
+    assert.equal(app.read().matchMeta.id,meta.id);assert.ok(app.read().matchMeta.completedAt);
     assert.match(app.markup(),/class="result-table scoreboard-table"/);
     assert.doesNotMatch(app.markup(),/Doubles win/);
     assert.equal(app.read().match.results.length,3);
@@ -127,6 +129,7 @@ test('production UX: fresh match, persistent score/service, game completion, arc
     assert.equal(app.read().match,null);
     assert.equal(app.read().archive.length,1);
     assert.equal(app.read().archive[0].teamNames.away,'Doubles');
+    assert.equal(app.read().archive[0].id,meta.id);assert.ok(app.read().archive[0].completedAt);
     app.act('matches');
     assert.match(app.markup(),/Doubles vs Racquets/);
     app.act('archive-0');
@@ -150,24 +153,27 @@ test('production migrates a legacy local match and archive without losing state'
     assert.equal(app.read().match.game.score.away,1);
     assert.equal(getService(app.read().match).box,'left');
     assert.match(app.markup(),/Current server: Third/);
-    assert.deepEqual(app.read().archive,oldArchive);
+    assert.deepEqual(app.read().archive.map(({id,createdAt,completedAt,...rest})=>rest),oldArchive);
+    assert.ok(app.read().archive[0].id);
     assert.deepEqual(app.read().teamNames,{home:'Home',away:'Away'});
     app.act('undo');
     assert.equal(app.read().match.game.score.away,0);
     assert.equal(getService(app.read().match).serverName,'First');
     app.act('new-match'); app.confirm();
     assert.equal(app.read().match,null);
-    assert.deepEqual(app.read().archive,oldArchive);
+    assert.deepEqual(app.read().archive.map(({id,createdAt,completedAt,...rest})=>rest),oldArchive);
+    assert.ok(app.read().archive[0].id);
   }finally{globalThis.document=prevDoc;globalThis.localStorage=prevStore;}
 });
 test('production PWA caches its versioned application assets',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-  for(const url of ['./styles.css?v=7','./src/app.mjs?v=6','./manifest.webmanifest','./icon.svg']){
+  for(const url of ['./styles.css?v=8','./src/app.mjs?v=8','./manifest.webmanifest','./icon.svg']){
     assert.ok(html.includes(url));assert.ok(sw.includes(url));
   }
   assert.ok(sw.includes('./src/scoring.mjs?v=5'));
-  assert.ok(sw.includes('hardball-scorekeeper-v7'));
+  assert.ok(sw.includes('hardball-scorekeeper-v8'));
+  assert.ok(sw.includes('./src/history.mjs?v=8'));
 });
 
 test('Settings navigation preserves parent menus, selected theme and match state',async()=>{
@@ -213,5 +219,42 @@ test('Settings navigation preserves parent menus, selected theme and match state
     app.menu('close');
     assert.equal(app.dialog().open,false);
     assert.deepEqual(app.read(),before);
+  }finally{globalThis.document=prevDoc;globalThis.localStorage=prevStore;}
+});
+
+test('live history is read-only, newest first, follows pre-point service and undo; exports include current and archived data',async()=>{
+  const prevDoc=globalThis.document,prevStore=globalThis.localStorage;
+  try{
+    const storage=new Map();
+    const app=await mount(storage);
+    app.submitTeams({home:'Red',home0:'Blake',home1:'Alex',away:'Blue',away0:'Drew',away1:'Casey'});
+    app.act('opening-player-home-0');app.act('start-game');
+    app.act('point-history');
+    assert.match(app.dialog().innerHTML,/No points recorded/);
+    app.dialog().querySelector('[data-close-history]').onclick();
+    app.act('point-home');app.act('point-away');
+    app.act('box-left');app.act('point-away');
+    const before=app.read();
+    app.act('point-history');
+    const history=app.dialog().innerHTML;
+    assert.match(history,/Game 1 · Point history/);
+    assert.match(history,/Drew · R/);
+    assert.match(history,/<th scope="row">3<\/th>.*Drew<\/span><\/td><td class="history-box">L/);
+    assert.match(history,/<th scope="row">2<\/th>.*Blake<\/span><\/td><td class="history-box">L/);
+    assert.ok(history.indexOf('scope="row">3')<history.indexOf('scope="row">1'));
+    assert.deepEqual(app.read(),before);
+    app.dialog().querySelector('[data-close-history]').onclick();
+    assert.equal(app.dialog().open,false);
+    app.act('undo');app.act('point-history');
+    assert.doesNotMatch(app.dialog().innerHTML,/scope="row">3/);
+    app.dialog().querySelector('[data-close-history]').onclick();
+    app.act('matches');assert.match(app.markup(),/data-do="export-history"/);
+    app.act('export-history');
+    assert.match(app.dialog().innerHTML,/Match results \(.csv\)/);
+    assert.match(app.dialog().innerHTML,/data-export="games" disabled/);
+    assert.match(app.dialog().innerHTML,/2 recorded points/);
+    app.dialog().querySelector('[data-close-export]').onclick();
+    assert.equal(app.dialog().open,false);
+    assert.match(app.markup(),/Completed matches/);
   }finally{globalThis.document=prevDoc;globalThis.localStorage=prevStore;}
 });

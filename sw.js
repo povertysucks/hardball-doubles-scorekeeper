@@ -1,5 +1,5 @@
-const CACHE = 'hardball-scorekeeper-v7';
-const STATIC = ['./','./index.html','./styles.css?v=7','./src/app.mjs?v=6','./src/scoring.mjs?v=5','./manifest.webmanifest','./icon.svg'];
+const CACHE = 'hardball-scorekeeper-v8';
+const STATIC = ['./','./index.html','./styles.css?v=8','./src/app.mjs?v=8','./src/history.mjs?v=8','./src/scoring.mjs?v=5','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(STATIC)).then(() => self.skipWaiting()));
 });
